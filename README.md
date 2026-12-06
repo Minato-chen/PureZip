@@ -1,107 +1,85 @@
-<p align="center">
-  <img src="Resources/AppIcon.icns" width="128" height="128" alt="PureZip Icon" />
-</p>
+# PureZip
 
-<h1 align="center">PureZip</h1>
+macOS 原生压缩包管理工具，基于 SwiftUI、AppKit 与内置 `7zz` 构建，无第三方 Swift 依赖。支持免解压浏览、按需拖出文件、旧版编码防乱码解压以及跨平台打包。
 
-<p align="center">
-  <strong>专为 macOS 打造的现代化、高颜值、极速双模态原生归档与解压工具</strong>
-</p>
+系统要求：**macOS 14.0+**（Releases 预编译 DMG 目前仅提供 Apple Silicon `arm64`，Intel 机型可从源码自行编译）。
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Platform-macOS%2014.0%2B-blue?logo=apple" alt="Platform" />
-  <img src="https://img.shields.io/badge/Architecture-Apple%20Silicon%20%7C%20Intel-success" alt="Architecture" />
-  <img src="https://img.shields.io/badge/Swift-5.10%2B-orange?logo=swift" alt="Swift" />
-  <img src="https://img.shields.io/badge/License-MIT-green" alt="License" />
-</p>
+## 下载安装
 
----
+前往 [Releases](https://github.com/Minato-chen/PureZip/releases/latest) 下载最新的 `PureZip-x.x.x-arm64.dmg`，将 `PureZip.app` 拖入「应用程序」文件夹即可。
 
-## 🌟 核心理念与亮点
-
-传统的 macOS 压缩解压工具要么只能全量解压到文件夹、缺少交互；要么界面陈旧、功能臃肿。**PureZip** 采用现代 SwiftUI + AppKit 深度混编架构，结合后台独立 XPC 隔离服务，带来颠覆性的归档管理体验：
-
-* 💊 **即用即走（Pure Capsule）**：双击压缩包默认唤起轻巧精悍的胶囊浮窗，直接预览内部文件、按需拖出提取，零负担不占桌面。
-* 🖥️ **深度掌控（Pure Desk）**：大型多层级归档一键无缝展开为专业工作区，支持图标/列表/分栏三栏视图、SQLite WAL 高性能目录检索与平滑缩放。
-* 📦 **随航暂存台（Pure Shelf）**：主窗口欢迎首页与 macOS 顶部菜单栏深度联动，零散文件随时拖入收集，一键打包为 ZIP/7z/Tarball。
-* 🔍 **嵌套压缩包深度穿透**：直接在归档内双击展开子压缩包，支持多层级无缝面包屑导航、悬浮实时透视卡片与一键递归完全解压。
-* 👁️ **全能多媒体与 3D 即时预览**：
-  * **3D 模型**：集成 Google `<model-viewer>` 与 macOS 原生 `SceneKit` 引擎，可直接渲染查看 `.glb`、`.gltf`、`.obj`、`.dae`、`.usdz` 等。
-  * **音视频**：支持 4K/8K 视频低分辨率流畅轮播预览，以及原生音频真实声学 RMS 波形采样播放器。
-  * **文档与代码**：PDF 矢量高清渲染、Office/Keynote 缩略图、带高亮与格式化表格的 Markdown/代码查看器。
-* 💿 **DMG 拟物安装画布**：自动识别 `.dmg` 磁盘镜像结构，提取内部应用的真实高分辨率图标，呈现原生拖拽安装交互。
-* 🛡️ **生产级安全与稳健架构**：
-  * 彻底防御 Zip-Slip 目录穿越漏洞。
-  * 智能剔除 macOS `__MACOSX`、`.DS_Store`、`._*` 噪音元数据。
-  * 自动智能识别并解码 GB18030、GBK、Big5、Shift-JIS、EUC-KR 等旧式 Windows 中日韩非 UTF-8 乱码文件名。
-* 🔌 **系统原生深度融合**：
-  * 访达（Finder）右键折叠菜单扩展。
-  * 系统空格键 QuickLook 插件支持。
-  * 独立命令行工具 `purezip-cli`。
-
----
-
-## 📦 支持的格式
-
-| 分类 | 格式扩展名 | 功能支持 |
-| :--- | :--- | :--- |
-| **主流归档** | `.zip`, `.zipx`, `.7z`, `.tar` | 浏览、流式解压、事务打包、追加更新、密码保护 |
-| **高压缩率 / 常见** | `.rar`, `.cbr`, `.cbz` | 浏览、解压、分卷合并查看、密码解密 |
-| **压缩流 / 归档流** | `.gz`, `.tgz`, `.bz2`, `.tbz2`, `.xz`, `.txz`, `.lzma`, `.lz` | 极速流式解压缩与打包 |
-| **磁盘镜像 / 安装包** | `.dmg`, `.iso`, `.pkg`, `.app` | 智能结构透视、应用提取、虚拟化画布 |
-| **分卷切片** | `.7z.001`, `.part1.rar`, `.z01`, `.zip.001` 等 | 智能分卷家族识别与自动去重解压 |
-
----
-
-## 🚀 快速开始与构建
-
-### 系统要求
-* macOS 14.0 (Sonoma) 或更高版本
-* Xcode 15.0+ 或 Command Line Tools
-* 支持 Apple Silicon (M1-M4) 及 Intel (x86_64)
-
-### 编译与打包
-项目提供了全自动编译、签名与组装脚本：
+由于个人开源项目暂未做 Apple 开发者公证，首次打开若提示无法验证开发者，可在「系统设置 → 隐私与安全性」中选择「仍要打开」，或在终端执行：
 
 ```bash
-# 克隆仓库
+xattr -dr com.apple.quarantine /Applications/PureZip.app
+```
+
+## 主要功能
+
+- **迷你工作区 / 完整工作区**：双击压缩包默认以轻量小窗（迷你工作区）打开，适合快看、快拖或一键解压；文件较多时可一键切换至完整工作区，支持图标 / 列表 / 分栏三种视图、按名称/大小/修改时间排序、访达式多选（`⌘` / `⇧` / `⌘A`）与批量拖出。
+- **免解压预览**：支持图片、PDF、文本与代码、音视频、常见 3D 模型（`.glb` / `.gltf` / `.usdz` / `.obj`）预览，支持空格键 Quick Look、悬停预览以及嵌套压缩包直接钻入查看。
+- **跨平台打包与旧包防乱码**：
+  - 创建 ZIP 默认使用 UTF-8 编码并自动过滤 `.DS_Store` / `__MACOSX`，支持 ZIP / 7Z / TAR.GZ、密码加密与分卷。
+  - 针对旧版 Windows 非 UTF-8 压缩包，内置 GBK / GB18030 / Shift-JIS 编码识别与回退解压路径，避免中文/日文文件名乱码或 APFS 非法字节报错。
+  - 解压自动避免单顶层目录二次嵌套，支持同名文件冲突策略（自动重命名 / 每次询问 / 覆盖替换 / 跳过已存在）与路径穿越校验。
+- **菜单暂存台**：常驻顶部菜单栏，可随时拖入文件暂存、中转或一键打包。
+- **快捷动作与 DMG 视图**：自动识别包内的 `.app`、`.pkg`、嵌套归档、图片与文本，提供一键安装、拷贝至剪贴板等操作；打开 `.dmg` 时自动展示拖拽安装画布。
+- **系统集成**：自带访达右键菜单扩展、Quick Look 预览扩展、中英文界面切换与应用内更新检查，另附命令行工具 `purezip-cli`。
+
+## 支持的格式
+
+| 类型 | 常见扩展名 | 支持操作 |
+| :--- | :--- | :--- |
+| ZIP / 7-Zip | `.zip`, `.7z` | 浏览、解压、创建、增删改、密码加密、分卷 |
+| TAR 归档 | `.tar`, `.tar.gz`, `.tgz` | 浏览、解压、创建 |
+| 只读归档与分卷 | `.rar`, `.gz`, `.bz2`, `.xz`, `.lzma`, `.cab`, `.iso`, `.001`, `.z01` 等 | 浏览、解压、密码解密、分卷识别 |
+| 磁盘映像 | `.dmg` | 内容浏览、应用快捷安装画布、系统挂载 |
+
+## 从源码构建
+
+需要 macOS 14.0+ 与 Xcode 15+；本地打包 `PureZip.app` 会顺带打包 `7zz`（可通过 `brew install 7zip` 安装）。
+
+```bash
 git clone https://github.com/Minato-chen/PureZip.git
 cd PureZip
 
-# 自动编译所有 Target 并组装 App Bundle、XPC 及 App Extensions
+# 运行单元测试与 CLI 自检
+swift test
+"$(swift build --show-bin-path)/purezip-cli" self-test
+
+# 编译 Release 版本、签名并安装到 /Applications/PureZip.app
 ./scripts/build_app.sh
 
-# 编译完成后直接启动
-open dist/PureZip.app
+# 打包为可分发 DMG（输出至 dist/）
+./scripts/package_dmg.sh
 ```
 
-### 运行自动化测试套件
-```bash
-swift test
-```
+如需在 Xcode 中打开调试，可直接打开 `PureZip.xcodeproj`（修改 `project.yml` 后用 `xcodegen generate` 重新生成）。
 
----
+## 目录结构
 
-## 🛠️ 项目架构
-
-```
+```text
 PureZip/
 ├── Sources/
-│   ├── ArchiveCore/          # 核心数据模型、SQLite 目录索引、编码识别与配置存储
-│   ├── ArchiveEngines/       # 调度中心 (Broker)、原生 ZIP 引擎、7zz 封装、DMG/Tar 引擎
-│   ├── PureZipApp/           # SwiftUI + AppKit 视图层 (Pure Shelf / Capsule / Desk / 预览器)
-│   ├── PureZipArchiveService/# 独立后台 XPC 沙盒工作进程
-│   ├── PureZipCLI/           # purezip-cli 命令行与完整自检测试链
-│   ├── PureZipFinderSupport/ # 跨进程访达交互通信通道
-│   ├── PureZipFinderSync/    # macOS Finder 扩展
-│   └── PureZipQuickLook/     # 系统原生空格键 QuickLook 预览插件
-├── Support/                  # Info.plist 与 Entitlements 签名配置
-├── Resources/                # 图标及必要辅助资源
-└── scripts/                  # 自动化构建与分发脚本
+│   ├── ArchiveCore/          # 数据模型、SQLite WAL 目录索引、CJK 编码解码、偏好配置
+│   ├── ArchiveEngines/       # 引擎路由、7zz 封装、旧版 ZIP 回退、bsdtar / hdiutil 封装
+│   ├── PureZipApp/           # SwiftUI + AppKit 主应用（主界面、两种工作区、菜单暂存台、预览与设置）
+│   ├── PureZipFinderSupport/ # 原子发布、冲突处理与访达扩展通信
+│   ├── PureZipFinderSync/    # 访达右键菜单扩展
+│   ├── PureZipQuickLook/     # 系统 Quick Look 预览扩展
+│   └── PureZipCLI/           # 命令行工具与自测套件
+├── Support/                  # Info.plist 与 Entitlements
+├── Resources/                # 应用图标与离线预览资源
+├── Tests/                    # 单元测试
+└── scripts/                  # 构建、图标生成与 DMG 打包脚本
 ```
 
----
+## 开源组件
 
-## 📄 开源许可证
+PureZip 使用了以下开源技术与系统组件：
 
-本项目基于 [MIT 许可证](LICENSE) 开源。欢迎提交 Issue 与 Pull Request 共同完善 PureZip！
+- **7-Zip (`7zz`)**：GNU LGPL 2.1（含 unRAR 授权条款）
+- **SQLite 3**：Public Domain
+- **zlib / bsdtar**：zlib License / Simplified BSD License
+
+欢迎通过 [Issues](https://github.com/Minato-chen/PureZip/issues) 反馈问题或建议。
