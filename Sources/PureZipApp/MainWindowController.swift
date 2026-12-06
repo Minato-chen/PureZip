@@ -53,12 +53,30 @@ public final class MainWindowController: NSObject, NSWindowDelegate {
         session.updateWindowFloatingLevel()
     }
 
+    private func bringToFront(_ window: NSWindow) {
+        NSApp.unhide(nil)
+        if window.isMiniaturized {
+            window.deminiaturize(nil)
+        }
+        window.orderFrontRegardless()
+        DockIconManager.shared.evaluatePolicy()
+        NSRunningApplication.current.activate(options: [.activateAllWindows, .activateIgnoringOtherApps])
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
+
+        DispatchQueue.main.async { [weak window] in
+            guard let window, window.isVisible else { return }
+            NSRunningApplication.current.activate(options: [.activateAllWindows, .activateIgnoringOtherApps])
+            NSApp.activate(ignoringOtherApps: true)
+            window.makeKeyAndOrderFront(nil)
+            window.orderFrontRegardless()
+        }
+    }
+
     /// Presents and focuses the PureZip main window, ensuring it is never dismantled or lost.
     public func show(session: ArchiveBrowsingSession) {
         self.session = session
-        NSApp.unhide(nil)
-        NSApp.unhideWithoutActivation()
-        NSApp.activate(ignoringOtherApps: true)
 
         let existingMain: NSWindow? = {
             if let win = self.window, isEligibleMainWindow(win) {
@@ -71,16 +89,11 @@ public final class MainWindowController: NSObject, NSWindowDelegate {
             self.window = existing
             session.mainWindow = existing
 
-            if existing.isMiniaturized {
-                existing.deminiaturize(nil)
-            }
             if !existing.isVisible {
                 existing.center()
             }
             session.updateWindowFloatingLevel()
-            existing.makeKeyAndOrderFront(nil)
-            existing.orderFrontRegardless()
-            DockIconManager.shared.evaluatePolicy()
+            bringToFront(existing)
             return
         }
 
@@ -128,9 +141,7 @@ public final class MainWindowController: NSObject, NSWindowDelegate {
 
         PureZipPreferences.shared.syncAppearance()
         session.updateWindowFloatingLevel()
-        win.makeKeyAndOrderFront(nil)
-        win.orderFrontRegardless()
-        DockIconManager.shared.evaluatePolicy()
+        bringToFront(win)
     }
 
     public func hide() {

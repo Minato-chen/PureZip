@@ -247,10 +247,25 @@ public struct CapsuleArchiveWindowView: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .focusEffectDisabled()
                         .help(isDMG
                             ? (session.isDMGCapsuleExpanded ? L10n.t("还原迷你工作区尺寸") : L10n.t("扩大迷你工作区尺寸"))
                             : L10n.t("切换至完整工作区")
                         )
+
+                        Button {
+                            session.openSettings(tab: .general)
+                        } label: {
+                            Image(systemName: "gearshape")
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(.secondary)
+                                .frame(width: 24, height: 24)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .focusEffectDisabled()
+                        .keyboardShortcut(",", modifiers: .command)
+                        .help(L10n.t("偏好设置 (⌘,)"))
                     }
                 }
                 .padding(.horizontal, 12)

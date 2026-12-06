@@ -48,7 +48,8 @@ public struct PureZipWelcomeView: View {
                     }
                     .buttonStyle(.plain)
                     .focusEffectDisabled()
-                    .help("偏好设置")
+                    .keyboardShortcut(",", modifiers: .command)
+                    .help(L10n.t("偏好设置 (⌘,)"))
                 }
             }
             .padding(.horizontal, 14)

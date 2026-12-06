@@ -394,13 +394,8 @@ public final class ArchiveBrowsingSession: ObservableObject {
             self.splitMemberCount = ArchiveVolumeFamily.memberURLs(for: rawURL).count
             addRecentArchive(primaryURL)
 
-            // Bring existing window to front or show once
-            if let win = mainWindow ?? NSApp.windows.first(where: { !($0 is NSPanel) && $0.canBecomeMain }) {
-                win.makeKeyAndOrderFront(nil)
-                NSApp.activate(ignoringOtherApps: true)
-            } else {
-                MainWindowController.shared.show(session: self)
-            }
+            // Bring existing window to front or show via MainWindowController
+            MainWindowController.shared.show(session: self)
 
             // Phase 1: Check PreviewSeedStore or fetch initialRootEntries for instant first paint
             if let fp = try? ArchiveSourceFingerprint.capture(at: primaryURL),
@@ -2976,8 +2971,9 @@ public final class ArchiveBrowsingSession: ObservableObject {
         case .browseArchive:
             if let first = req.sources.first {
                 let primary = ArchiveVolumeFamily.primaryURL(for: first)
+                MainWindowController.shared.show(session: self)
                 await openArchive(at: primary)
-                openMainWindow()
+                MainWindowController.shared.show(session: self)
             }
         case .quickExtractToNamedFolder:
             hideAuxiliaryWindowsIfBrowsingInactive()
@@ -3232,7 +3228,7 @@ public final class ArchiveBrowsingSession: ObservableObject {
             }
         case .advancedCompression:
             creationSources = req.sources
-            openMainWindow()
+            MainWindowController.shared.show(session: self)
         case .sendToPureZip:
             addToShelf(req.sources)
         }

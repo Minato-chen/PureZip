@@ -100,9 +100,6 @@ public final class DockIconManager {
     private func setPolicy(_ targetPolicy: NSApplication.ActivationPolicy) {
         if NSApp.activationPolicy() != targetPolicy {
             NSApp.setActivationPolicy(targetPolicy)
-            if targetPolicy == .regular {
-                NSApp.unhideWithoutActivation()
-            }
         }
     }
 }

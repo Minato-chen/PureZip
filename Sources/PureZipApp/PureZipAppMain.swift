@@ -175,6 +175,8 @@ public final class PureZipApplicationDelegate: NSObject, NSApplicationDelegate {
     public func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if !flag {
             session.openMainWindow()
+        } else {
+            MainWindowController.shared.show(session: session)
         }
         return true
     }
@@ -222,8 +224,12 @@ public final class PureZipApplicationDelegate: NSObject, NSApplicationDelegate {
         if urls.count > 1 {
             BatchExtractionManager.shared.startBatch(urls: urls)
         } else if let url = urls.first {
+            // Activate synchronously while macOS still holds Finder's open-document focus handoff
+            if url.isFileURL && !PureZipPreferences.shared.quickExtractOnDoubleClick {
+                MainWindowController.shared.show(session: session)
+            }
             Task {
-                if PureZipPreferences.shared.quickExtractOnDoubleClick {
+                if url.isFileURL && PureZipPreferences.shared.quickExtractOnDoubleClick {
                     await session.openArchive(at: url)
                     await session.extractArchive(entries: [], to: url.deletingLastPathComponent())
                 } else {

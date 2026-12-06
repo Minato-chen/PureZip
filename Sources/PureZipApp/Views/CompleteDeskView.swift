@@ -173,7 +173,22 @@ public struct CompleteDeskView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .focusEffectDisabled()
                 .help(L10n.t("切换至迷你工作区"))
+
+                Button {
+                    session.openSettings(tab: .general)
+                } label: {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 12.5, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 26, height: 26)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .focusEffectDisabled()
+                .keyboardShortcut(",", modifiers: .command)
+                .help(L10n.t("偏好设置 (⌘,)"))
             }
             .padding(.horizontal, 12)
             .frame(height: 44)

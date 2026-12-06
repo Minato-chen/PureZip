@@ -167,6 +167,7 @@ public final class PureZipLocalization: ObservableObject {
         "点击打开主界面": "Click to open Home",
         "打开菜单暂存台": "Open Menu Bar Shelf",
         "偏好设置...": "Settings...",
+        "偏好设置 (⌘,)": "Settings (⌘,)",
         "关于 PureZip": "About PureZip",
         "退出 PureZip": "Quit PureZip",
         "取消固定": "Unpin",
