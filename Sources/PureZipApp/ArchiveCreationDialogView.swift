@@ -8,10 +8,10 @@ import PureZipFinderSupport
 @MainActor
 public final class ArchiveCreationViewModel: ObservableObject {
     public let sources: [URL]
-    @Published public var selectedPurpose: ArchiveCreationPurpose = .windows
     @Published public var selectedFormat: ArchiveFormat = .zip
     @Published public var compressionStrength: ArchiveCompressionStrength = .standard
-    @Published public var sliderStep: Int = 2 // 0: 更快, 1: 偏快, 2: 均衡, 3: 偏小, 4: 更小
+    @Published public var sliderStep: Int = 2 // 0: 仅存储, 2: 标准, 4: 极限
+    @Published public var preserveMacMetadata: Bool = false
 
     // Split Volume & Advanced
     @Published public var isAdvancedExpanded: Bool = false
@@ -54,14 +54,23 @@ public final class ArchiveCreationViewModel: ObservableObject {
         self.destinationDirectory = sources.first?.deletingLastPathComponent() ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first ?? FileManager.default.homeDirectoryForCurrentUser
         let baseStem = FinderArchiveNaming.suggestedStem(for: sources)
         self.archiveStem = baseStem.isEmpty ? "未命名压缩包.zip" : (baseStem.hasSuffix(".zip") ? baseStem : "\(baseStem).zip")
-        let defaultPurpose = PureZipPreferences.shared.compressionPurpose
-        self.selectedPurpose = defaultPurpose
-        self.selectedFormat = defaultPurpose.defaultFormat
-        if PureZipPreferences.shared.defaultCreateSplitVolumes {
+        let prefs = PureZipPreferences.shared
+        switch prefs.defaultCompressionFormat {
+        case "sevenZip", "7z": self.selectedFormat = .sevenZip
+        case "tar": self.selectedFormat = .tar
+        default: self.selectedFormat = .zip
+        }
+        self.preserveMacMetadata = prefs.preserveMacMetadataOnCompress
+        if prefs.defaultCreateSplitVolumes {
             self.selectedVolumeSize = .mb100
         }
         detectMediaContent()
-        applyPurposePreset(defaultPurpose)
+        if !isMediaDominated {
+            let level = prefs.compressionLevel
+            let normalized = level <= 0 ? 0 : (level >= 3 ? 4 : 2)
+            updateStrengthFromStep(normalized)
+        }
+        syncFilenameExtension()
         runCompatibilityCheck()
     }
 
@@ -128,32 +137,15 @@ public final class ArchiveCreationViewModel: ObservableObject {
         creationError = nil
     }
 
-    public func applyPurposePreset(_ purpose: ArchiveCreationPurpose) {
-        selectedPurpose = purpose
-        selectedFormat = purpose.defaultFormat
-        let defaultLevel = isMediaDominated ? 0 : PureZipPreferences.shared.compressionLevel
-        switch purpose {
-        case .general:
-            selectedFormat = .zip
-            updateStrengthFromStep(defaultLevel)
-        case .windows:
-            selectedFormat = .zip
-            updateStrengthFromStep(defaultLevel)
-            runCompatibilityCheck()
-        case .mac:
-            selectedFormat = .zip
-            updateStrengthFromStep(defaultLevel)
-        case .linux:
-            selectedFormat = .tar
-            updateStrengthFromStep(defaultLevel)
-        case .smallest:
-            selectedFormat = .sevenZip
-            compressionStrength = .maximum
-            sliderStep = 4
-        case .custom:
-            updateStrengthFromStep(defaultLevel)
+    public var effectiveFileExtension: String {
+        switch selectedFormat {
+        case .sevenZip:
+            return "7z"
+        case .tar:
+            return sliderStep == 0 ? "tar" : "tar.gz"
+        default:
+            return selectedFormat.rawValue
         }
-        syncFilenameExtension()
     }
 
     public func updateStrengthFromStep(_ step: Int) {
@@ -170,12 +162,14 @@ public final class ArchiveCreationViewModel: ObservableObject {
         default:
             compressionStrength = .standard
         }
+        if selectedFormat == .tar {
+            syncFilenameExtension()
+        }
     }
 
     public func syncFilenameExtension() {
         let (rawStem, _) = ArchiveOutputFamily.splitArchiveStemAndCompoundExtension(archiveStem)
-        let ext = selectedFormat == .sevenZip ? "7z" : selectedFormat.rawValue
-        archiveStem = "\(rawStem).\(ext)"
+        archiveStem = "\(rawStem).\(effectiveFileExtension)"
     }
 
     public func runCompatibilityCheck() {
@@ -223,12 +217,25 @@ public final class ArchiveCreationViewModel: ObservableObject {
 
     public var strengthDisplayName: String {
         switch sliderStep {
-        case 0: return "极速仅存储 (推荐照片/视频)"
-        case 1: return "快速压缩"
-        case 2: return "均衡压缩"
-        case 3: return "高压缩"
-        case 4: return "极限压缩"
-        default: return "均衡压缩"
+        case 0: return "仅存储"
+        case 1, 2: return "标准"
+        case 3, 4: return "极限"
+        default: return "标准"
+        }
+    }
+
+    public var formatSummaryHint: String {
+        switch selectedFormat {
+        case .zip:
+            return preserveMacMetadata
+                ? "保留资源分叉与扩展属性（Apple 原生格式）"
+                : "UTF-8 防乱码 · 自动清理系统隐藏文件"
+        case .sevenZip:
+            return "LZMA2 高压缩比 · 支持加密文件名"
+        case .tar:
+            return "保留 POSIX 权限 · 适合 Linux 与服务器"
+        default:
+            return "标准跨平台压缩包"
         }
     }
 }
@@ -251,7 +258,8 @@ public struct ArchiveCreationDialogView: View {
                 dialogContent
             }
         }
-        .frame(minWidth: 620, idealWidth: 660, maxWidth: 680, minHeight: 480, idealHeight: 560, maxHeight: 620)
+        .frame(width: 520)
+        .fixedSize(horizontal: false, vertical: true)
         .background(Color(NSColor.windowBackgroundColor))
         .sheet(isPresented: $model.isShowingCompatibilitySheet) {
             WindowsCompatibilityFixSheetView(
@@ -277,6 +285,10 @@ public struct ArchiveCreationDialogView: View {
                     .foregroundStyle(.primary)
 
                 Spacer()
+
+                Text("共 \(model.sources.count) 项")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 13)
@@ -284,9 +296,8 @@ public struct ArchiveCreationDialogView: View {
 
             Divider()
 
-            // Scrollable Content Body
-            ScrollView(.vertical, showsIndicators: true) {
-                VStack(spacing: 14) {
+            // Content Body (auto-sized so expanding options never scrolls top fields away)
+            VStack(spacing: 14) {
                     if model.isMediaDominated {
                         HStack(spacing: 8) {
                             Image(systemName: "bolt.fill")
@@ -353,41 +364,12 @@ public struct ArchiveCreationDialogView: View {
                         .frame(maxWidth: .infinity)
                     }
 
-                    // Purpose Section: "这个压缩包将用于什么？"
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("这个压缩包将用于什么？")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(.secondary)
-
-                        HStack(spacing: 8) {
-                            ForEach([
-                                ArchiveCreationPurpose.general,
-                                ArchiveCreationPurpose.windows,
-                                ArchiveCreationPurpose.mac,
-                                ArchiveCreationPurpose.linux,
-                                ArchiveCreationPurpose.smallest
-                            ]) { purpose in
-                                PurposeTile(
-                                    purpose: purpose,
-                                    isSelected: model.selectedPurpose == purpose
-                                ) {
-                                    model.applyPurposePreset(purpose)
-                                }
-                            }
-                        }
-                    }
-
-                    // Middle 2-Column Card: [压缩设置] | [压缩包概览]
-                    HStack(alignment: .top, spacing: 0) {
-                        // Left Column: 压缩设置
-                        VStack(alignment: .leading, spacing: 12) {
-                            Text("压缩设置")
-                                .font(.system(size: 12.5, weight: .semibold))
-                                .foregroundStyle(.primary)
-
+                    // Compact Compression Card: Format + Strength + Encoding Hint
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack(spacing: 14) {
                             VStack(alignment: .leading, spacing: 5) {
-                                Text("压缩格式")
-                                    .font(.system(size: 11.5))
+                                Text("格式")
+                                    .font(.system(size: 11.5, weight: .medium))
                                     .foregroundStyle(.secondary)
 
                                 HStack(spacing: 3) {
@@ -399,8 +381,11 @@ public struct ArchiveCreationDialogView: View {
                                         model.selectedFormat = .sevenZip
                                         model.syncFilenameExtension()
                                     }
-                                    FormatPill(title: "TAR", isSelected: model.selectedFormat == .tar) {
+                                    FormatPill(title: "TAR.GZ", isSelected: model.selectedFormat == .tar) {
                                         model.selectedFormat = .tar
+                                        model.enableEncryption = false
+                                        model.password = ""
+                                        model.selectedVolumeSize = .none
                                         model.syncFilenameExtension()
                                     }
                                 }
@@ -408,79 +393,42 @@ public struct ArchiveCreationDialogView: View {
                                 .background(Color(NSColor.separatorColor).opacity(0.18))
                                 .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
                             }
+                            .frame(maxWidth: .infinity)
 
                             VStack(alignment: .leading, spacing: 5) {
-                                HStack {
-                                    Text("压缩强度")
-                                        .font(.system(size: 11.5))
-                                        .foregroundStyle(.secondary)
-                                    Spacer()
-                                    Text(model.strengthDisplayName)
-                                        .font(.system(size: 11.5, weight: .semibold))
-                                        .foregroundStyle(.primary)
-                                }
+                                Text("压缩强度")
+                                    .font(.system(size: 11.5, weight: .medium))
+                                    .foregroundStyle(.secondary)
 
-                                Slider(
-                                    value: Binding(
-                                        get: { Double(model.sliderStep) },
-                                        set: { model.updateStrengthFromStep(Int($0)) }
-                                    ),
-                                    in: 0...4,
-                                    step: 1
-                                )
-
-                                HStack {
-                                    Text("更快")
-                                        .font(.caption2)
-                                        .foregroundStyle(.secondary)
-                                    Spacer()
-                                    Text("兼顾速度和大小")
-                                        .font(.system(size: 10))
-                                        .foregroundStyle(.secondary)
-                                    Spacer()
-                                    Text("更小")
-                                        .font(.caption2)
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
-                        }
-                        .padding(14)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-
-                        Divider()
-
-                        // Right Column: 压缩包概览
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text("压缩包概览")
-                                .font(.system(size: 12.5, weight: .semibold))
-                                .foregroundStyle(.primary)
-
-                            VStack(alignment: .leading, spacing: 5) {
-                                OverviewRow(label: "格式", value: model.selectedFormat == .sevenZip ? "7Z" : model.selectedFormat.rawValue.uppercased())
-                                OverviewRow(label: "压缩强度", value: model.strengthDisplayName)
-                                OverviewRow(label: "用途", value: model.selectedPurpose.title)
-                            }
-
-                            Divider().opacity(0.5)
-
-                            VStack(alignment: .leading, spacing: 5) {
-                                ForEach(purposeOverviewChecklist(for: model.selectedPurpose), id: \.self) { item in
-                                    HStack(alignment: .top, spacing: 6) {
-                                        Image(systemName: "checkmark")
-                                            .font(.system(size: 10, weight: .semibold))
-                                            .foregroundStyle(Color.accentColor)
-                                            .padding(.top, 2)
-
-                                        Text(item)
-                                            .font(.system(size: 11))
-                                            .foregroundStyle(.secondary)
+                                HStack(spacing: 3) {
+                                    FormatPill(title: "仅存储", isSelected: model.sliderStep == 0) {
+                                        model.updateStrengthFromStep(0)
+                                    }
+                                    FormatPill(title: "标准", isSelected: model.sliderStep == 1 || model.sliderStep == 2) {
+                                        model.updateStrengthFromStep(2)
+                                    }
+                                    FormatPill(title: "极限", isSelected: model.sliderStep >= 3) {
+                                        model.updateStrengthFromStep(4)
                                     }
                                 }
+                                .padding(2)
+                                .background(Color(NSColor.separatorColor).opacity(0.18))
+                                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
                             }
+                            .frame(maxWidth: .infinity)
                         }
-                        .padding(14)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                        HStack(spacing: 6) {
+                            Image(systemName: "checkmark.seal.fill")
+                                .font(.system(size: 11))
+                                .foregroundStyle(Color.accentColor)
+                            Text(model.formatSummaryHint)
+                                .font(.system(size: 11))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
                     }
+                    .padding(14)
                     .background(Color(NSColor.controlBackgroundColor))
                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .overlay(
@@ -488,106 +436,115 @@ public struct ArchiveCreationDialogView: View {
                             .stroke(Color(NSColor.separatorColor).opacity(0.45), lineWidth: 0.5)
                     )
 
-                    // Unified Collapsible Security & Split Volumes Card
-                    VStack(spacing: 0) {
-                        VStack(spacing: 8) {
-                            HStack {
-                                Label("使用密码保护", systemImage: "lock")
-                                    .font(.system(size: 12.5, weight: .medium))
-                                    .foregroundStyle(.primary)
-                                Spacer()
-                                Toggle("", isOn: $model.enableEncryption)
-                                    .labelsHidden()
-                                    .toggleStyle(.switch)
-                                    .controlSize(.small)
-                            }
-
-                            if model.enableEncryption {
-                                HStack(spacing: 8) {
-                                    if model.isShowingPasswordPlain {
-                                        TextField("输入解压密码", text: $model.password)
-                                            .textFieldStyle(.roundedBorder)
-                                    } else {
-                                        SecureField("输入解压密码", text: $model.password)
-                                            .textFieldStyle(.roundedBorder)
-                                    }
-
-                                    Button {
-                                        model.isShowingPasswordPlain.toggle()
-                                    } label: {
-                                        Image(systemName: model.isShowingPasswordPlain ? "eye.slash" : "eye")
-                                            .foregroundStyle(.secondary)
-                                    }
-                                    .buttonStyle(.bordered)
-                                    .controlSize(.small)
-
-                                    if model.selectedFormat == .sevenZip {
-                                        Toggle("加密文件名", isOn: $model.encryptHeaders)
-                                            .toggleStyle(.checkbox)
-                                            .font(.caption)
-                                    }
-                                }
-                                .padding(.top, 2)
-                            }
-                        }
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-
-                        Divider().opacity(0.55)
-
-                        VStack(spacing: 8) {
-                            Button {
-                                withAnimation(.easeInOut(duration: 0.15)) {
-                                    model.isAdvancedExpanded.toggle()
-                                }
-                            } label: {
+                    // Unified Collapsible Security & Split Volumes Card (only for formats supporting encryption/splits)
+                    if model.selectedFormat != .tar {
+                        VStack(spacing: 0) {
+                            VStack(spacing: 8) {
                                 HStack {
-                                    Label("高级选项", systemImage: "slider.horizontal.3")
+                                    Label("使用密码保护", systemImage: "lock")
                                         .font(.system(size: 12.5, weight: .medium))
                                         .foregroundStyle(.primary)
                                     Spacer()
-                                    Image(systemName: model.isAdvancedExpanded ? "chevron.up" : "chevron.down")
-                                        .font(.system(size: 10, weight: .semibold))
-                                        .foregroundStyle(.secondary)
+                                    Toggle("", isOn: $model.enableEncryption)
+                                        .labelsHidden()
+                                        .toggleStyle(.switch)
+                                        .controlSize(.small)
                                 }
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
 
-                            if model.isAdvancedExpanded {
-                                HStack(spacing: 10) {
-                                    Text("分卷大小")
-                                        .font(.system(size: 12))
-                                        .foregroundStyle(.secondary)
+                                if model.enableEncryption {
+                                    HStack(spacing: 8) {
+                                        if model.isShowingPasswordPlain {
+                                            TextField("输入解压密码", text: $model.password)
+                                                .textFieldStyle(.roundedBorder)
+                                        } else {
+                                            SecureField("输入解压密码", text: $model.password)
+                                                .textFieldStyle(.roundedBorder)
+                                        }
 
-                                    Picker("", selection: $model.selectedVolumeSize) {
-                                        Text(ArchiveCreationVolumeSize.none.displayName).tag(ArchiveCreationVolumeSize.none)
-                                        Text(ArchiveCreationVolumeSize.mb10.displayName).tag(ArchiveCreationVolumeSize.mb10)
-                                        Text(ArchiveCreationVolumeSize.mb100.displayName).tag(ArchiveCreationVolumeSize.mb100)
-                                        Text(ArchiveCreationVolumeSize.cd700.displayName).tag(ArchiveCreationVolumeSize.cd700)
-                                        Text(ArchiveCreationVolumeSize.dvd4700.displayName).tag(ArchiveCreationVolumeSize.dvd4700)
+                                        Button {
+                                            model.isShowingPasswordPlain.toggle()
+                                        } label: {
+                                            Image(systemName: model.isShowingPasswordPlain ? "eye.slash" : "eye")
+                                                .foregroundStyle(.secondary)
+                                        }
+                                        .buttonStyle(.bordered)
+                                        .controlSize(.small)
+
+                                        if model.selectedFormat == .sevenZip {
+                                            Toggle("加密文件名", isOn: $model.encryptHeaders)
+                                                .toggleStyle(.checkbox)
+                                                .font(.caption)
+                                        }
                                     }
-                                    .labelsHidden()
-                                    .frame(maxWidth: 190)
-
-                                    Spacer()
+                                    .padding(.top, 2)
                                 }
-                                .padding(.top, 2)
                             }
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+
+                            Divider().opacity(0.55)
+
+                            VStack(spacing: 8) {
+                                Button {
+                                    withAnimation(.easeInOut(duration: 0.15)) {
+                                        model.isAdvancedExpanded.toggle()
+                                    }
+                                } label: {
+                                    HStack {
+                                        Label("高级选项", systemImage: "slider.horizontal.3")
+                                            .font(.system(size: 12.5, weight: .medium))
+                                            .foregroundStyle(.primary)
+                                        Spacer()
+                                        Image(systemName: model.isAdvancedExpanded ? "chevron.up" : "chevron.down")
+                                            .font(.system(size: 10, weight: .semibold))
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+
+                                if model.isAdvancedExpanded {
+                                    VStack(alignment: .leading, spacing: 10) {
+                                        HStack(spacing: 10) {
+                                            Text("分卷大小")
+                                                .font(.system(size: 12))
+                                                .foregroundStyle(.secondary)
+
+                                            Picker("", selection: $model.selectedVolumeSize) {
+                                                Text(ArchiveCreationVolumeSize.none.displayName).tag(ArchiveCreationVolumeSize.none)
+                                                Text(ArchiveCreationVolumeSize.mb10.displayName).tag(ArchiveCreationVolumeSize.mb10)
+                                                Text(ArchiveCreationVolumeSize.mb100.displayName).tag(ArchiveCreationVolumeSize.mb100)
+                                                Text(ArchiveCreationVolumeSize.cd700.displayName).tag(ArchiveCreationVolumeSize.cd700)
+                                                Text(ArchiveCreationVolumeSize.dvd4700.displayName).tag(ArchiveCreationVolumeSize.dvd4700)
+                                            }
+                                            .labelsHidden()
+                                            .frame(maxWidth: 190)
+
+                                            Spacer()
+                                        }
+
+                                        if model.selectedFormat == .zip {
+                                            Toggle("保留 macOS 元数据", isOn: $model.preserveMacMetadata)
+                                                .toggleStyle(.checkbox)
+                                                .font(.system(size: 11.5))
+                                        }
+                                    }
+                                    .padding(.top, 4)
+                                }
+                            }
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
                         }
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
+                        .background(Color(NSColor.controlBackgroundColor))
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .stroke(Color(NSColor.separatorColor).opacity(0.45), lineWidth: 0.5)
+                        )
                     }
-                    .background(Color(NSColor.controlBackgroundColor))
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .stroke(Color(NSColor.separatorColor).opacity(0.45), lineWidth: 0.5)
-                    )
-                }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 16)
             }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
 
             Divider()
 
@@ -602,7 +559,7 @@ public struct ArchiveCreationDialogView: View {
                 .keyboardShortcut(.cancelAction)
 
                 Button("创建压缩包") {
-                    if model.selectedPurpose == .windows {
+                    if model.selectedFormat == .zip && !model.preserveMacMetadata {
                         model.runCompatibilityCheck()
                         if !model.compatibilityIssues.isEmpty {
                             model.isShowingCompatibilitySheet = true
@@ -621,60 +578,25 @@ public struct ArchiveCreationDialogView: View {
         }
     }
 
-    private func purposeOverviewChecklist(for purpose: ArchiveCreationPurpose) -> [String] {
-        switch purpose {
-        case .windows:
-            return [
-                "规范文件编码 (强制 UTF-8 编码防乱码)",
-                "检查 Windows 文件名兼容性",
-                "给出文件名修改建议 (仅修改包内名称，不改动源文件)",
-                "清理 macOS 辅助文件 (.DS_Store / ._* / .AppleDouble)"
-            ]
-        case .mac:
-            return [
-                "保留 macOS 辅助文件与元数据",
-                "保留 Resource Fork 与扩展属性",
-                "完美适配 Apple 归档实用工具"
-            ]
-        case .linux:
-            return [
-                "清理 macOS 辅助文件",
-                "保留 POSIX 权限与属主",
-                "适合 Unix 目录归档与服务器部署"
-            ]
-        case .smallest:
-            return [
-                "启用 7-Zip LZMA2 最大压缩算法",
-                "清理冗余辅助文件与元数据",
-                "优先减小压缩包体积"
-            ]
-        case .general, .custom:
-            return [
-                "全球通用标准 ZIP 规范",
-                "默认清理 macOS 噪音辅助文件",
-                "兼顾兼容性与解压速度"
-            ]
-        }
-    }
-
     private func startCreation(pathRemappings: [String: String] = [:]) {
         let (rawStem, _) = ArchiveOutputFamily.splitArchiveStemAndCompoundExtension(model.archiveStem)
-        let finalExt = model.selectedFormat == .sevenZip ? "7z" : model.selectedFormat.rawValue
+        let finalExt = model.effectiveFileExtension
         try? FileManager.default.createDirectory(at: model.destinationDirectory, withIntermediateDirectories: true)
         let finalURL = model.destinationDirectory.appendingPathComponent("\(rawStem).\(finalExt)")
 
+        let supportsEncryptionAndSplit = model.selectedFormat != .tar
         let profile = CompressionProfile(
             format: model.selectedFormat,
             level: model.compressionStrength.rawValue,
-            volumeSize: model.selectedVolumeSize.byteCount,
-            encryptHeaders: model.enableEncryption && model.encryptHeaders && model.selectedFormat == .sevenZip,
-            password: model.enableEncryption && !model.password.isEmpty ? model.password : nil,
-            preserveMacMetadata: model.selectedPurpose.preservesMacMetadata,
+            volumeSize: supportsEncryptionAndSplit ? model.selectedVolumeSize.byteCount : nil,
+            encryptHeaders: supportsEncryptionAndSplit && model.enableEncryption && model.encryptHeaders && model.selectedFormat == .sevenZip,
+            password: supportsEncryptionAndSplit && model.enableEncryption && !model.password.isEmpty ? model.password : nil,
+            preserveMacMetadata: model.selectedFormat == .zip && model.preserveMacMetadata,
             pathRemappings: pathRemappings
         )
 
         let sources = model.sources
-        let purposeTitle = model.selectedPurpose.title
+        let formatLabel = finalExt.uppercased()
 
         model.isCreating = true
         model.creationProgress = 0.0
@@ -684,7 +606,7 @@ public struct ArchiveCreationDialogView: View {
 
         model.creationTask = Task {
             session.isBusy = true
-            session.statusMessage = "正在按照「\(purposeTitle)」规范创建归档..."
+            session.statusMessage = "正在创建 \(formatLabel) 压缩包..."
             do {
                 let registry = try ManagedTemporaryArtifactRegistry()
                 let lease = try await registry.reserveArchivePublication(finalURL: finalURL)
@@ -933,65 +855,6 @@ public struct ArchiveCreationProgressView: View {
     }
 }
 
-// MARK: - Purpose Tile
-
-private struct PurposeTile: View {
-    let purpose: ArchiveCreationPurpose
-    let isSelected: Bool
-    let onSelect: () -> Void
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        Button {
-            onSelect()
-        } label: {
-            VStack(spacing: 6) {
-                Image(systemName: tileIconName(for: purpose))
-                    .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(isSelected ? Color.accentColor : .secondary)
-                    .frame(height: 22)
-
-                VStack(spacing: 1.5) {
-                    Text(purpose.title)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-
-                    Text(purpose.subtitle)
-                        .font(.system(size: 10))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-            }
-            .padding(.horizontal, 6)
-            .padding(.vertical, 10)
-            .frame(maxWidth: .infinity, minHeight: 74)
-            .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(isSelected
-                          ? Color.accentColor.opacity(colorScheme == .dark ? 0.18 : 0.12)
-                          : Color(NSColor.controlBackgroundColor))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .stroke(isSelected ? Color.accentColor : Color(NSColor.separatorColor).opacity(0.45), lineWidth: isSelected ? 1.5 : 0.5)
-            )
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func tileIconName(for purpose: ArchiveCreationPurpose) -> String {
-        switch purpose {
-        case .general:  return "person.2"
-        case .windows:  return "square.grid.2x2.fill"
-        case .mac:      return "display"
-        case .linux:    return "terminal"
-        case .smallest: return "leaf"
-        case .custom:   return "slider.horizontal.3"
-        }
-    }
-}
-
 // MARK: - Format Pill
 
 private struct FormatPill: View {
@@ -1018,24 +881,5 @@ private struct FormatPill: View {
                 )
         }
         .buttonStyle(.plain)
-    }
-}
-
-// MARK: - Overview Row
-
-private struct OverviewRow: View {
-    let label: String
-    let value: String
-
-    var body: some View {
-        HStack {
-            Text(label)
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-            Spacer()
-            Text(value)
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(.primary)
-        }
     }
 }

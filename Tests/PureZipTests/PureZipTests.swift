@@ -47,6 +47,10 @@ public enum PureZipSelfTestSuite {
         try await testSevenZipUnicodeNFDNormalizationAndExtraction(tempDir: tempDir)
         try testSymlinkTraversalMitigation(tempDir: tempDir)
         try testArchiveEntryBinaryCoderRoundTrip()
+        try testEntryIndexSorting()
+        try testExtractionConflictPolicies(tempDir: tempDir)
+        try await testCleanCrossPlatformUTF8ZipCreation(tempDir: tempDir)
+        try await testSingleEntryExtractAvoidsSameNameLeakageAndSplitCommit(tempDir: tempDir)
     }
 
     public static func testVolumeAndOutputFamilies(tempDir: URL) throws {
@@ -214,7 +218,7 @@ public enum PureZipSelfTestSuite {
 
         var rejectedUnsafe = false
         do {
-            _ = try ZIPEngine.validatedDestinationURL(for: "../escape.txt", inside: extractDir)
+            _ = try SevenZipEngine.validatedDestinationURL(for: "../escape.txt", inside: extractDir)
         } catch {
             rejectedUnsafe = true
         }
@@ -476,13 +480,12 @@ public enum PureZipSelfTestSuite {
             profile: CompressionProfile(format: .zip, level: 0)
         )
 
-        let engine = ZIPEngine()
-        let roots = try await engine.rootEntries(zipURL, limit: 10)
+        let roots = try await broker.initialRootEntries(zipURL, limit: 10)
         try assertEqual(roots.count, 1)
         try assertEqual(roots.first?.name, "photo.jpg")
 
         let extractDir = tempDir.appendingPathComponent("TailSeekExtract", isDirectory: true)
-        try await engine.extract(zipURL, entries: roots, to: extractDir)
+        try await broker.extract(zipURL, entries: roots, to: extractDir)
         let extractedFile = extractDir.appendingPathComponent("photo.jpg")
         try assertTrue(FileManager.default.fileExists(atPath: extractedFile.path))
         let extractedContent = try String(contentsOf: extractedFile)
@@ -539,20 +542,20 @@ public enum PureZipSelfTestSuite {
         try fm.createDirectory(at: outsideDir, withIntermediateDirectories: true)
 
         // 1. Normal path succeeds
-        let validURL = try ZIPEngine.validatedDestinationURL(for: "sub/test.txt", inside: safeDest)
+        let validURL = try SevenZipEngine.validatedDestinationURL(for: "sub/test.txt", inside: safeDest)
         try assertTrue(validURL.path.hasPrefix(safeDest.path))
 
         // 2. Relative traversal throws unsafePath
         var threwDotDot = false
         do {
-            _ = try ZIPEngine.validatedDestinationURL(for: "../secret.txt", inside: safeDest)
+            _ = try SevenZipEngine.validatedDestinationURL(for: "../secret.txt", inside: safeDest)
         } catch ArchiveEngineError.unsafePath {
             threwDotDot = true
         }
         try assertTrue(threwDotDot, "Expected ../ traversal to throw unsafePath")
 
         // 3. Absolute path is safely sanitized to remain inside destination
-        let absURL = try ZIPEngine.validatedDestinationURL(for: "/etc/passwd", inside: safeDest)
+        let absURL = try SevenZipEngine.validatedDestinationURL(for: "/etc/passwd", inside: safeDest)
         try assertTrue(absURL.path.hasPrefix(safeDest.path), "Absolute path must be sanitized to stay inside destination")
         try assertTrue(absURL.path != "/etc/passwd", "Absolute path must not point to root filesystem")
 
@@ -562,7 +565,7 @@ public enum PureZipSelfTestSuite {
 
         var threwSymlinkTraversal = false
         do {
-            _ = try ZIPEngine.validatedDestinationURL(for: "evil_symlink/target.txt", inside: safeDest)
+            _ = try SevenZipEngine.validatedDestinationURL(for: "evil_symlink/target.txt", inside: safeDest)
         } catch ArchiveEngineError.unsafePath {
             threwSymlinkTraversal = true
         }
@@ -645,5 +648,170 @@ public enum PureZipSelfTestSuite {
                 try assertTrue(abs(origDate.timeIntervalSince1970 - decDate.timeIntervalSince1970) < 0.001)
             }
         }
+    }
+
+    public static func testEntryIndexSorting() throws {
+        let index = try EntryIndex()
+        defer { index.close() }
+
+        let t1 = Date(timeIntervalSince1970: 1_700_000_000)
+        let t2 = Date(timeIntervalSince1970: 1_710_000_000)
+        let t3 = Date(timeIntervalSince1970: 1_720_000_000)
+
+        try index.insert([
+            ArchiveEntry(path: "z_folder", type: .directory, uncompressedSize: 0, modifiedAt: t1),
+            ArchiveEntry(path: "a_folder", type: .directory, uncompressedSize: 0, modifiedAt: t3),
+            ArchiveEntry(path: "beta.txt", type: .file, uncompressedSize: 500, modifiedAt: t2),
+            ArchiveEntry(path: "alpha.txt", type: .file, uncompressedSize: 2000, modifiedAt: t1),
+            ArchiveEntry(path: "gamma.txt", type: .file, uncompressedSize: 100, modifiedAt: t3)
+        ])
+
+        // Name descending: folders still pinned on top
+        let nameDesc = try index.children(of: "", sortOrder: EntrySortOrder(field: .name, ascending: false))
+        try assertEqual(nameDesc.map(\.name), ["z_folder", "a_folder", "gamma.txt", "beta.txt", "alpha.txt"])
+
+        // Size descending: folders pinned on top, then largest file first
+        let sizeDesc = try index.children(of: "", sortOrder: EntrySortOrder(field: .size, ascending: false))
+        try assertEqual(sizeDesc.map(\.name), ["a_folder", "z_folder", "alpha.txt", "beta.txt", "gamma.txt"])
+
+        // Modified date descending: newest folder/files first
+        let dateDesc = try index.children(of: "", sortOrder: EntrySortOrder(field: .modifiedDate, ascending: false))
+        try assertEqual(dateDesc.map(\.name), ["a_folder", "z_folder", "gamma.txt", "beta.txt", "alpha.txt"])
+    }
+
+    public static func testExtractionConflictPolicies(tempDir: URL) throws {
+        let fm = FileManager.default
+        let dest = tempDir.appendingPathComponent("ConflictDest", isDirectory: true)
+        try fm.createDirectory(at: dest, withIntermediateDirectories: true)
+
+        // Seed existing file + directory in destination
+        let existingFile = dest.appendingPathComponent("note.txt")
+        try Data("old-content".utf8).write(to: existingFile)
+        let existingDir = dest.appendingPathComponent("docs", isDirectory: true)
+        try fm.createDirectory(at: existingDir, withIntermediateDirectories: true)
+        try Data("keep-me".utf8).write(to: existingDir.appendingPathComponent("keep.txt"))
+        try Data("old-readme".utf8).write(to: existingDir.appendingPathComponent("readme.txt"))
+
+        func makeStage(_ tag: String) throws -> URL {
+            let stage = tempDir.appendingPathComponent("Stage-\(tag)", isDirectory: true)
+            try fm.createDirectory(at: stage.appendingPathComponent("docs", isDirectory: true), withIntermediateDirectories: true)
+            try Data("new-\(tag)".utf8).write(to: stage.appendingPathComponent("note.txt"))
+            try Data("new-readme-\(tag)".utf8).write(to: stage.appendingPathComponent("docs/readme.txt"))
+            return stage
+        }
+
+        // 1. Skip policy: existing files stay untouched
+        let stageSkip = try makeStage("skip")
+        let manifestSkip = try ExtractionFinalizationManifest.prepare(stagingDirectory: stageSkip)
+        var idxSkip = DestinationCollisionIndex()
+        let publishedSkip = try FinderExtractionPublisher.publishMergingContents(
+            using: manifestSkip,
+            to: dest,
+            collisionIndex: &idxSkip,
+            directoryConflictPolicy: .skip
+        )
+        try assertEqual(publishedSkip.count, 0)
+        try assertEqual(String(data: try Data(contentsOf: existingFile), encoding: .utf8), "old-content")
+
+        // 2. Rename policy: creates "note 2.txt" and "docs 2" without touching originals
+        let stageRename = try makeStage("rename")
+        let manifestRename = try ExtractionFinalizationManifest.prepare(stagingDirectory: stageRename)
+        var idxRename = DestinationCollisionIndex()
+        let publishedRename = try FinderExtractionPublisher.publishMergingContents(
+            using: manifestRename,
+            to: dest,
+            collisionIndex: &idxRename,
+            directoryConflictPolicy: .rename
+        )
+        try assertEqual(publishedRename.count, 2)
+        try assertTrue(fm.fileExists(atPath: dest.appendingPathComponent("note 2.txt").path))
+        try assertTrue(fm.fileExists(atPath: dest.appendingPathComponent("docs 2").path))
+        try assertEqual(String(data: try Data(contentsOf: existingFile), encoding: .utf8), "old-content")
+
+        // 3. Replace policy: overwrites conflicting file & merges directory replacing conflicting files while preserving unrelated keep.txt
+        let stageReplace = try makeStage("replace")
+        let manifestReplace = try ExtractionFinalizationManifest.prepare(stagingDirectory: stageReplace)
+        var idxReplace = DestinationCollisionIndex()
+        _ = try FinderExtractionPublisher.publishMergingContents(
+            using: manifestReplace,
+            to: dest,
+            collisionIndex: &idxReplace,
+            directoryConflictPolicy: .replace
+        )
+        try assertEqual(String(data: try Data(contentsOf: existingFile), encoding: .utf8), "new-replace")
+        try assertEqual(String(data: try Data(contentsOf: existingDir.appendingPathComponent("readme.txt")), encoding: .utf8), "new-readme-replace")
+        try assertEqual(String(data: try Data(contentsOf: existingDir.appendingPathComponent("keep.txt")), encoding: .utf8), "keep-me")
+    }
+
+    public static func testCleanCrossPlatformUTF8ZipCreation(tempDir: URL) async throws {
+        let fm = FileManager.default
+        let srcDir = tempDir.appendingPathComponent("跨平台测试包", isDirectory: true)
+        try fm.createDirectory(at: srcDir, withIntermediateDirectories: true)
+        try Data("中文内容".utf8).write(to: srcDir.appendingPathComponent("会议纪要_2026.txt"))
+        try Data("junk".utf8).write(to: srcDir.appendingPathComponent(".DS_Store"))
+
+        let zipURL = tempDir.appendingPathComponent("clean_utf8.zip")
+        let broker = ArchiveEngineBroker()
+        let profile = CompressionProfile(format: .zip, level: 5, preserveMacMetadata: false)
+        try await broker.create(sources: [srcDir], at: zipURL, profile: profile)
+
+        var listed: [ArchiveEntry] = []
+        for try await batch in try await broker.list(zipURL) {
+            listed.append(contentsOf: batch)
+        }
+        try assertTrue(listed.contains(where: { $0.name == "会议纪要_2026.txt" }), "UTF-8 Chinese filename must round-trip without garbling")
+        try assertTrue(!listed.contains(where: { $0.name == ".DS_Store" }), "Clean cross-platform ZIP must strip .DS_Store")
+
+        // Verify ZIP local file header UTF-8 EFS flag (bit 11 = 0x0800) is set so Windows Explorer decodes UTF-8 natively
+        let zipData = try Data(contentsOf: zipURL)
+        try assertTrue(zipData.count >= 30 && zipData[0] == 0x50 && zipData[1] == 0x4B && zipData[2] == 0x03 && zipData[3] == 0x04)
+        let gpFlags = UInt16(zipData[6]) | (UInt16(zipData[7]) << 8)
+        try assertTrue((gpFlags & 0x0800) != 0, "ZIP EFS UTF-8 bit (0x0800) must be set for non-ASCII filenames")
+    }
+
+    public static func testSingleEntryExtractAvoidsSameNameLeakageAndSplitCommit(tempDir: URL) async throws {
+        let fm = FileManager.default
+        let broker = ArchiveEngineBroker()
+
+        // 1. Duplicate filename in two sibling directories: extracting `a/README.md` must NOT extract `b/README.md`
+        let dupSrc = tempDir.appendingPathComponent("DupSrc", isDirectory: true)
+        try fm.createDirectory(at: dupSrc.appendingPathComponent("a"), withIntermediateDirectories: true)
+        try fm.createDirectory(at: dupSrc.appendingPathComponent("b"), withIntermediateDirectories: true)
+        try Data("from-a".utf8).write(to: dupSrc.appendingPathComponent("a/README.md"))
+        try Data("from-b".utf8).write(to: dupSrc.appendingPathComponent("b/README.md"))
+
+        let dupZip = tempDir.appendingPathComponent("dup.zip")
+        try await broker.create(sources: [dupSrc], at: dupZip, profile: CompressionProfile(format: .zip, level: 5))
+
+        var listed: [ArchiveEntry] = []
+        for try await batch in try await broker.list(dupZip) {
+            listed.append(contentsOf: batch)
+        }
+        guard let targetA = listed.first(where: { $0.path.hasSuffix("a/README.md") }) else {
+            throw NSError(domain: "PureZipTests", code: 901, userInfo: [NSLocalizedDescriptionKey: "Missing a/README.md in dup.zip"])
+        }
+        let extractOut = tempDir.appendingPathComponent("DupOut", isDirectory: true)
+        try await broker.extract(dupZip, entries: [targetA], to: extractOut)
+        try assertTrue(fm.fileExists(atPath: extractOut.appendingPathComponent(targetA.path).path), "a/README.md must be extracted")
+        let leakedB = listed.first(where: { $0.path.hasSuffix("b/README.md") })
+        if let leakedB {
+            try assertTrue(!fm.fileExists(atPath: extractOut.appendingPathComponent(leakedB.path).path), "b/README.md must NOT be leaked when extracting only a/README.md")
+        }
+
+        // 2. Split volume commit returns actual `.001` primary URL
+        let splitFinal = tempDir.appendingPathComponent("split_out.7z")
+        let registry = try ManagedTemporaryArtifactRegistry()
+        let lease = try await registry.reserveArchivePublication(finalURL: splitFinal)
+        let part1Staged = URL(fileURLWithPath: lease.stagedPrimaryURL.path + ".001")
+        let part2Staged = URL(fileURLWithPath: lease.stagedPrimaryURL.path + ".002")
+        try Data("part1".utf8).write(to: part1Staged)
+        try Data("part2".utf8).write(to: part2Staged)
+        let commitRes = try await lease.commit()
+        try assertTrue(commitRes.primaryURL.lastPathComponent.hasSuffix(".001"), "Split commit primaryURL must point to .001 volume")
+        try assertTrue(fm.fileExists(atPath: commitRes.primaryURL.path), "Committed .001 volume must exist on disk")
+
+        // 3. TAR descriptor must not falsely claim `.update`
+        let tarDesc = ArchiveFormatDescriptor.catalog[.tar]
+        try assertTrue(tarDesc?.capabilities.contains(.update) == false, "TAR must not advertise unsupported .update capability")
     }
 }

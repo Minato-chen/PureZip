@@ -329,6 +329,7 @@ public actor ManagedTemporaryArtifactRegistry {
         try updatePublicationState(transactionID: transactionID, state: .publishing)
 
         do {
+            var publishedMembers: [URL] = []
             for member in plan.members {
                 if fm.fileExists(atPath: member.stagedURL.path) {
                     if fm.fileExists(atPath: member.finalURL.path) {
@@ -336,6 +337,7 @@ public actor ManagedTemporaryArtifactRegistry {
                     }
                     try fm.moveItem(at: member.stagedURL, to: member.finalURL)
                     try updateArtifactState(path: member.stagedURL.path, state: .published)
+                    publishedMembers.append(member.finalURL)
                 } else {
                     // Check for multi-volume split files (e.g. .001, .002, ...)
                     let parent = member.stagedURL.deletingLastPathComponent()
@@ -352,6 +354,7 @@ public actor ManagedTemporaryArtifactRegistry {
                             }
                             try fm.moveItem(at: stagedPartURL, to: finalPartURL)
                             try updateArtifactState(path: stagedPartURL.path, state: .published)
+                            publishedMembers.append(finalPartURL)
                         }
                     } else {
                         throw CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: member.stagedURL.path])
@@ -359,7 +362,10 @@ public actor ManagedTemporaryArtifactRegistry {
                 }
             }
             try updatePublicationState(transactionID: transactionID, state: .published)
-            return result
+            return ArchiveCreationResult(
+                primaryURL: publishedMembers.first ?? result.primaryURL,
+                memberURLs: publishedMembers.isEmpty ? result.memberURLs : publishedMembers
+            )
         } catch {
             try? updatePublicationState(transactionID: transactionID, state: .recoveryAvailable, lastError: error.localizedDescription)
             throw error

@@ -1,25 +1,23 @@
 import Foundation
 import ArchiveCore
 
-/// Multi-engine router and coordinator for archive probing, listing, extraction, and creation.
+/// Unified archive router centered on `7zz` CLI with minimal macOS system helpers
+/// (`BSDTarEngine` for `.tar.*`/`.lzip`/`.pkg`, `DiskImageEngine` for `.dmg`, and `CompressedStreamEngine` for raw single-file streams).
 public actor ArchiveEngineBroker {
     public let engines: [any ArchiveEngine]
-    public let workerTransport: (any ArchiveWorkerTransport)?
     private var confirmedProbeDescriptors: [URL: (fingerprint: ArchiveSourceFingerprint, descriptor: ArchiveFormatDescriptor)] = [:]
 
-    public init(
-        engines: [any ArchiveEngine]? = nil,
-        workerTransport: (any ArchiveWorkerTransport)? = nil
-    ) {
+    public init(engines: [any ArchiveEngine]? = nil) {
         self.engines = engines ?? [
-            ZIPEngine(),
+            SevenZipEngine(),
             BSDTarEngine(),
             CompressedStreamEngine(),
-            LzipEngine(),
-            DiskImageEngine(),
-            SevenZipEngine()
+            DiskImageEngine()
         ]
-        self.workerTransport = workerTransport
+    }
+
+    private var sevenZipEngine: SevenZipEngine? {
+        engines.first(where: { $0.id == "sevenZip" }) as? SevenZipEngine
     }
 
     public func descriptor(for url: URL) async throws -> ArchiveFormatDescriptor {
@@ -55,39 +53,36 @@ public actor ArchiveEngineBroker {
         let isSplit = ArchiveVolumeFamily.isSplitArchive(at: url)
         let required = isSplit ? capabilities.union([.splitVolumes]) : capabilities
 
-        let isExternalOrLarge: Bool = {
-            if primary.path.hasPrefix("/Volumes/") && !primary.path.hasPrefix("/Volumes/Macintosh HD") {
-                return true
-            }
-            if let attrs = try? FileManager.default.attributesOfItem(atPath: primary.path),
-               let size = attrs[.size] as? Int64, size > (200 * 1024 * 1024) {
-                return true
-            }
-            return false
-        }()
-
-        if isExternalOrLarge, let sz = engines.first(where: { $0.id == "sevenZip" }) as? SevenZipEngine, sz.isAvailable {
-            if sz.capabilities(for: desc.format).isSuperset(of: required) {
-                return sz
-            }
+        // 1. macOS Disk Images (.dmg) always route to DiskImageEngine (7zz + hdiutil fallback)
+        if desc.format == .dmg,
+           let dmgEng = engines.first(where: { $0.id == "diskImage" }),
+           dmgEng.capabilities(for: .dmg).isSuperset(of: required) {
+            return dmgEng
         }
 
-        // Prefer native ZIPEngine for single-volume standard ZIP archives
-        if desc.format == .zip && !isSplit && !required.contains(.encrypt) {
-            if let zipEng = engines.first(where: { $0.id == "zip" }),
-               zipEng.capabilities(for: .zip).isSuperset(of: required) {
-                return zipEng
-            }
+        // 2. Single-volume TAR / LZIP / PKG route to system bsdtar for single-pass POSIX support
+        if (desc.format == .tar || desc.format == .lzip || desc.format == .pkg) && !isSplit,
+           let tarEng = engines.first(where: { $0.id == "bsdtar" }),
+           tarEng.capabilities(for: desc.format).isSuperset(of: required) {
+            return tarEng
         }
 
-        // Prefer BSDTarEngine for TAR archives
-        if desc.format == .tar && !isSplit {
-            if let tarEng = engines.first(where: { $0.id == "bsdtar" }),
-               tarEng.capabilities(for: .tar).isSuperset(of: required) {
-                return tarEng
-            }
+        // 3. Raw single-file compressed streams (.gz, .bz2) prefer CompressedStreamEngine
+        if (desc.format == .gzip || desc.format == .bzip2) && !isSplit,
+           let streamEng = engines.first(where: { $0.id == "compressedStream" }),
+           (try? await streamEng.probe(primary)) != nil,
+           streamEng.capabilities(for: desc.format).isSuperset(of: required) {
+            return streamEng
         }
 
+        // 4. Primary universal core: 7zz CLI handles ZIP, 7Z, RAR, JAR, APK, ISO, CAB, split volumes, encryption, etc.
+        if let sz = sevenZipEngine, sz.isAvailable,
+           sz.supportedFormats.contains(desc.format),
+           sz.capabilities(for: desc.format).isSuperset(of: required) {
+            return sz
+        }
+
+        // 5. Fallback scan across remaining registered engines
         for eng in engines where eng.supportedFormats.contains(desc.format) {
             if eng.id == "sevenZip", let sz = eng as? SevenZipEngine, !sz.isAvailable {
                 continue
@@ -106,30 +101,6 @@ public actor ArchiveEngineBroker {
         limit: Int = 200
     ) async throws -> [ArchiveEntry] {
         let primary = ArchiveVolumeFamily.primaryURL(for: url)
-        let fmt: ArchiveFormat
-        if let format {
-            fmt = format
-        } else {
-            fmt = try await descriptor(for: primary).format
-        }
-
-        let isExternalOrLarge: Bool = {
-            if primary.path.hasPrefix("/Volumes/") && !primary.path.hasPrefix("/Volumes/Macintosh HD") {
-                return true
-            }
-            if let attrs = try? FileManager.default.attributesOfItem(atPath: primary.path),
-               let size = attrs[.size] as? Int64, size > (200 * 1024 * 1024) {
-                return true
-            }
-            return false
-        }()
-
-        if fmt == .zip && !ArchiveVolumeFamily.isSplitArchive(at: url) && !isExternalOrLarge {
-            if let roots = try? await ZIPEngine().rootEntries(primary, limit: limit), !roots.isEmpty {
-                return roots
-            }
-        }
-
         let eng = try await engine(for: primary, requiring: [.list])
         var all: [ArchiveEntry] = []
         for try await batch in eng.list(primary, password: nil) {
@@ -148,13 +119,16 @@ public actor ArchiveEngineBroker {
     ) async throws -> AsyncThrowingStream<[ArchiveEntry], Error> {
         let primary = ArchiveVolumeFamily.primaryURL(for: url)
         let desc = try await descriptor(for: primary)
-        if desc.format == .zip, !ArchiveVolumeFamily.isSplitArchive(at: url), let commentHandler {
-            if let comment = try? await ZIPEngine().archiveComment(primary) {
+        let primaryEng = try await engine(for: primary, requiring: [.list])
+        let fallbackEng = (primaryEng.id != "sevenZip") ? sevenZipEngine : nil
+
+        if let commentHandler,
+           let sz = sevenZipEngine, sz.isAvailable,
+           sz.supportedFormats.contains(desc.format) {
+            if let comment = await sz.archiveComment(primary, password: password) {
                 commentHandler(comment)
             }
         }
-        let primaryEng = try await engine(for: primary, requiring: [.list])
-        let fallbackEng = (primaryEng.id != "sevenZip") ? (engines.first(where: { $0.id == "sevenZip" }) as? SevenZipEngine) : nil
 
         return AsyncThrowingStream { continuation in
             Task {
@@ -199,7 +173,7 @@ public actor ArchiveEngineBroker {
         } catch {
             let desc = try await descriptor(for: primary)
             if primaryEng.id != "sevenZip",
-               let sz = engines.first(where: { $0.id == "sevenZip" }) as? SevenZipEngine,
+               let sz = sevenZipEngine,
                sz.isAvailable,
                sz.capabilities(for: desc.format).contains(.extract) {
                 try await sz.extract(primary, entries: entries, to: destination, password: password, progress: progress)
@@ -227,26 +201,32 @@ public actor ArchiveEngineBroker {
         progress: (@Sendable (ArchiveTaskProgress) -> Void)? = nil
     ) async throws {
         var required: ArchiveCapabilitySet = [.create]
-        if profile.password != nil && !(profile.password?.isEmpty ?? true) {
+        if let pw = profile.password, !pw.isEmpty {
             required.insert(.encrypt)
         }
         if profile.volumeSize != nil {
             required.insert(.splitVolumes)
         }
 
-        let isExternal = destination.path.hasPrefix("/Volumes/") || sources.contains(where: { $0.path.hasPrefix("/Volumes/") })
-        let totalEstimatedSize: Int64 = sources.reduce(0) { sum, url in
-            let sz = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-            return sum + Int64(sz)
+        // Single-pass TAR / LZIP creation uses system bsdtar
+        if (profile.format == .tar || profile.format == .lzip),
+           let tarEng = engines.first(where: { $0.id == "bsdtar" }),
+           tarEng.capabilities(for: profile.format).isSuperset(of: required) {
+            try await tarEng.create(
+                sources: sources,
+                at: destination,
+                profile: profile,
+                sourceMode: sourceMode,
+                progress: progress
+            )
+            return
         }
-        let isLarge = totalEstimatedSize > 100 * 1024 * 1024 // > 100MB
 
-        // Prioritize SevenZipEngine for external volumes, large archives, store mode (level 0),
-        // or advanced features (passwords, split volumes, 7z) to benefit from 8-thread streaming & 0-RAM buffering
-        if let sz = engines.first(where: { $0.id == "sevenZip" }) as? SevenZipEngine,
+        // Primary creation path: SevenZipEngine (handles ZIP, 7Z, passwords, split volumes, and ditto Mac-metadata ZIP)
+        if let sz = sevenZipEngine,
            sz.isAvailable,
-           sz.capabilities(for: profile.format).isSuperset(of: required),
-           (isExternal || isLarge || profile.password != nil || profile.volumeSize != nil || profile.format == .sevenZip || profile.level == 0) {
+           sz.supportedFormats.contains(profile.format),
+           sz.capabilities(for: profile.format).isSuperset(of: required) {
             try await sz.create(
                 sources: sources,
                 at: destination,
@@ -257,7 +237,6 @@ public actor ArchiveEngineBroker {
             return
         }
 
-        // Select engine based on profile.format
         for eng in engines where eng.supportedFormats.contains(profile.format) {
             if eng.id == "sevenZip", let sz = eng as? SevenZipEngine, !sz.isAvailable {
                 continue
@@ -291,152 +270,5 @@ public actor ArchiveEngineBroker {
         let primary = ArchiveVolumeFamily.primaryURL(for: url)
         let eng = try await engine(for: primary, requiring: [.test])
         try await eng.test(primary, password: password)
-    }
-}
-
-// MARK: - ArchiveWorkerRequestExecutor
-
-/// Request executor actor inside `PureZipArchiveService.xpc`.
-public actor ArchiveWorkerRequestExecutor {
-    private struct CatalogSession {
-        let id: UUID
-        let sourceURL: URL
-        let entries: [ArchiveEntry]
-        let createdAt: Date
-    }
-
-    public let broker: ArchiveEngineBroker
-    private var catalogSessions: [UUID: CatalogSession] = [:]
-    private var catalogOrder: [UUID] = []
-    private let maximumCatalogSessions = 8
-    private let catalogLifetime: TimeInterval = 300
-
-    public init(broker: ArchiveEngineBroker = ArchiveEngineBroker()) {
-        self.broker = broker
-    }
-
-    public func execute(
-        _ request: WorkerRequest,
-        emit: @escaping @Sendable (WorkerResponse) -> Void
-    ) async {
-        do {
-            switch request.operation {
-            case .probe:
-                guard let url = request.archiveURL else {
-                    throw ArchiveEngineError.io("Missing archiveURL for probe")
-                }
-                let desc = try await broker.descriptor(for: url)
-                emit(WorkerResponse(requestID: request.requestID, kind: .descriptor, descriptor: desc))
-                emit(WorkerResponse(requestID: request.requestID, kind: .completed))
-
-            case .initialRootEntries:
-                guard let url = request.archiveURL else {
-                    throw ArchiveEngineError.io("Missing archiveURL for initialRootEntries")
-                }
-                let roots = try await broker.initialRootEntries(url, limit: request.rootLimit ?? 200)
-                emit(WorkerResponse(requestID: request.requestID, kind: .indexBatch, entries: roots))
-                emit(WorkerResponse(requestID: request.requestID, kind: .completed))
-
-            case .list:
-                guard let url = request.archiveURL else {
-                    throw ArchiveEngineError.io("Missing archiveURL for list")
-                }
-                var allEntries: [ArchiveEntry] = []
-                let stream = try await broker.list(
-                    url,
-                    password: request.password,
-                    catalogID: request.catalogID
-                ) { comment in
-                    emit(WorkerResponse(requestID: request.requestID, kind: .archiveComment, archiveComment: comment))
-                }
-                for try await batch in stream {
-                    allEntries.append(contentsOf: batch)
-                    emit(WorkerResponse(requestID: request.requestID, kind: .indexBatch, entries: batch))
-                }
-                if let catID = request.catalogID {
-                    storeCatalogSession(id: catID, sourceURL: url, entries: allEntries)
-                }
-                emit(WorkerResponse(requestID: request.requestID, kind: .completed))
-
-            case .extract, .extractAll, .quickExtractAll:
-                guard let url = request.archiveURL, let dest = request.destinationURL else {
-                    throw ArchiveEngineError.io("Missing archiveURL or destinationURL for extract")
-                }
-                try await broker.extract(
-                    url,
-                    entries: request.entries ?? [],
-                    to: dest,
-                    password: request.password,
-                    catalogID: request.catalogID
-                ) { prog in
-                    emit(WorkerResponse(requestID: request.requestID, kind: .progress, progress: prog))
-                }
-                emit(WorkerResponse(requestID: request.requestID, kind: .completed))
-
-            case .create:
-                guard let sources = request.sources, let dest = request.destinationURL else {
-                    throw ArchiveEngineError.io("Missing sources or destinationURL for create")
-                }
-                try await broker.create(
-                    sources: sources,
-                    at: dest,
-                    profile: request.profile ?? CompressionProfile(format: .zip)
-                ) { prog in
-                    emit(WorkerResponse(requestID: request.requestID, kind: .progress, progress: prog))
-                }
-                emit(WorkerResponse(requestID: request.requestID, kind: .completed))
-
-            case .apply:
-                guard let changes = request.changes, let url = request.archiveURL else {
-                    throw ArchiveEngineError.io("Missing changes or archiveURL for apply")
-                }
-                try await broker.apply(
-                    changes,
-                    to: url,
-                    profile: request.profile ?? CompressionProfile(format: .zip)
-                ) { prog in
-                    emit(WorkerResponse(requestID: request.requestID, kind: .progress, progress: prog))
-                }
-                emit(WorkerResponse(requestID: request.requestID, kind: .completed))
-
-            case .test:
-                guard let url = request.archiveURL else {
-                    throw ArchiveEngineError.io("Missing archiveURL for test")
-                }
-                try await broker.test(url, password: request.password)
-                emit(WorkerResponse(requestID: request.requestID, kind: .completed))
-
-            case .releaseCatalog:
-                if let catID = request.catalogID {
-                    catalogSessions.removeValue(forKey: catID)
-                    catalogOrder.removeAll { $0 == catID }
-                }
-                emit(WorkerResponse(requestID: request.requestID, kind: .completed))
-
-            case .shutdown, .acquireReadSession, .releaseReadSession, .directoryEntries:
-                emit(WorkerResponse(requestID: request.requestID, kind: .completed))
-            }
-        } catch {
-            emit(WorkerResponse(
-                requestID: request.requestID,
-                kind: .failed,
-                errorMessage: error.localizedDescription
-            ))
-        }
-    }
-
-    public func shutdown() async {
-        catalogSessions.removeAll()
-        catalogOrder.removeAll()
-    }
-
-    private func storeCatalogSession(id: UUID, sourceURL: URL, entries: [ArchiveEntry]) {
-        catalogSessions[id] = CatalogSession(id: id, sourceURL: sourceURL, entries: entries, createdAt: Date())
-        catalogOrder.removeAll { $0 == id }
-        catalogOrder.append(id)
-        while catalogOrder.count > maximumCatalogSessions {
-            let oldest = catalogOrder.removeFirst()
-            catalogSessions.removeValue(forKey: oldest)
-        }
     }
 }

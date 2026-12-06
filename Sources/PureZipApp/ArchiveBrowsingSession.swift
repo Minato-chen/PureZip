@@ -11,7 +11,7 @@ public final class ArchiveBrowsingSession: ObservableObject {
 
     public enum WindowPresentationMode: String, CaseIterable, Identifiable {
         case completeDesk = "完整工作区"
-        case capsuleFloating      = "Pure Capsule 悬浮窗"
+        case capsuleFloating      = "迷你工作区"
         public var id: String { rawValue }
     }
 
@@ -124,7 +124,10 @@ public final class ArchiveBrowsingSession: ObservableObject {
     @Published public var includeAuxiliary: Bool = PureZipPreferences.shared.includeAuxiliary
 
     @Published public var displayedEntries: [ArchiveEntry] = []
+    @Published public var sortOrder: EntrySortOrder = .defaultNameAscending
+    @Published public var selectedEntryIDs: Set<String> = []
     @Published public var selectedEntryID: String?
+    private var selectionAnchorID: String?
     @Published public var selectedEntryPreview: SelectedEntryPreview?
     @Published public var isLoadingEntryPreview: Bool = false
     @Published public var containsNestedArchives: Bool = false
@@ -185,13 +188,10 @@ public final class ArchiveBrowsingSession: ObservableObject {
     public weak var mainWindow: NSWindow?
 
     public func openMainWindow() {
-        self.currentArchiveURL = nil
-        if let win = mainWindow ?? NSApp.windows.first(where: { !($0 is NSPanel) && $0.canBecomeMain }) {
-            win.makeKeyAndOrderFront(nil)
-            NSApp.activate(ignoringOtherApps: true)
-        } else {
-            MainWindowController.shared.show(session: self)
+        if currentArchiveURL != nil {
+            closeArchive()
         }
+        MainWindowController.shared.show(session: self)
     }
 
     public func openSettings(tab: SettingsView.SettingsTab = .general) {
@@ -218,12 +218,30 @@ public final class ArchiveBrowsingSession: ObservableObject {
     @Published public var isBusy: Bool = false
     @Published public var statusMessage: String = "就绪 — 打开或拖入归档文件以开始浏览"
     @Published public var lastLoadError: String? = nil
+    @Published public var activeErrorMessage: String? = nil
     @Published public var progressFraction: Double?
+    private var activeExtractionTask: Task<Void, Never>? = nil
+
+    public func reportUserError(_ message: String) {
+        statusMessage = message
+        activeErrorMessage = message
+    }
+
+    public func dismissError() {
+        activeErrorMessage = nil
+    }
+
+    public func cancelActiveExtraction() {
+        activeExtractionTask?.cancel()
+        activeExtractionTask = nil
+        progressFraction = nil
+        isBusy = false
+        statusMessage = "已取消解压"
+    }
 
     // MARK: - Core Subsystems
 
     public let broker = ArchiveEngineBroker()
-    public let xpcTransport = XPCWorkerClientTransport()
     public let previewSeedStore = ArchivePreviewSeedStore()
     public private(set) var entryIndex: EntryIndex?
     private var activeNestedLeases: [ManagedWorkFileLease] = []
@@ -344,7 +362,10 @@ public final class ArchiveBrowsingSession: ObservableObject {
         }
 
         progressFraction = nil
+        activeErrorMessage = nil
+        selectedEntryIDs = []
         selectedEntryID = nil
+        selectionAnchorID = nil
         selectedEntryPreview = nil
         displayedEntries = []
         currentDirectoryPath = ""
@@ -541,7 +562,8 @@ public final class ArchiveBrowsingSession: ObservableObject {
                 limit: 500,
                 includeAuxiliary: includeAuxiliary,
                 includeDiskImageBackground: includeDiskBackground,
-                includeDMGApplicationsShortcut: includeDMGShortcuts
+                includeDMGApplicationsShortcut: includeDMGShortcuts,
+                sortOrder: sortOrder
             )
         } else {
             displayedEntries = try index.children(
@@ -550,12 +572,13 @@ public final class ArchiveBrowsingSession: ObservableObject {
                 limit: 1000,
                 includeAuxiliary: includeAuxiliary,
                 includeDiskImageBackground: includeDiskBackground,
-                includeDMGApplicationsShortcut: includeDMGShortcuts
+                includeDMGApplicationsShortcut: includeDMGShortcuts,
+                sortOrder: sortOrder
             )
             // Smart single-root or missing-root unwrapping:
             // If at root and children is empty while totalIndexedCount > 0, fallback to direct entry search
             if currentDirectoryPath.isEmpty && displayedEntries.isEmpty && totalIndexedCount > 0 {
-                let allEntries = (try? index.page(search: "", offset: 0, limit: 1000, includeAuxiliary: includeAuxiliary, includeDiskImageBackground: includeDiskBackground, includeDMGApplicationsShortcut: includeDMGShortcuts)) ?? []
+                let allEntries = (try? index.page(search: "", offset: 0, limit: 1000, includeAuxiliary: includeAuxiliary, includeDiskImageBackground: includeDiskBackground, includeDMGApplicationsShortcut: includeDMGShortcuts, sortOrder: sortOrder)) ?? []
                 if !allEntries.isEmpty {
                     let rootSegs = Set(allEntries.compactMap { entry -> String? in
                         let parts = entry.path.split(separator: "/")
@@ -569,7 +592,8 @@ public final class ArchiveBrowsingSession: ObservableObject {
                             limit: 1000,
                             includeAuxiliary: includeAuxiliary,
                             includeDiskImageBackground: includeDiskBackground,
-                            includeDMGApplicationsShortcut: includeDMGShortcuts
+                            includeDMGApplicationsShortcut: includeDMGShortcuts,
+                            sortOrder: sortOrder
                         )) ?? allEntries
                     } else {
                         displayedEntries = allEntries
@@ -580,13 +604,23 @@ public final class ArchiveBrowsingSession: ObservableObject {
         containsNestedArchives = displayedEntries.contains(where: \.isNestedArchive)
     }
 
+    public func toggleSort(by field: EntrySortField) {
+        if sortOrder.field == field {
+            sortOrder = EntrySortOrder(field: field, ascending: !sortOrder.ascending)
+        } else {
+            sortOrder = EntrySortOrder(field: field, ascending: field == .name)
+        }
+        try? refreshDisplayedEntries()
+    }
+
     // MARK: - Navigation & Nested Archive Inspection
 
     public var canNavigateUp: Bool {
         !currentDirectoryPath.isEmpty || !nestedStack.isEmpty
     }
 
-    public func closeArchive() {
+    @discardableResult
+    public func closeArchive() -> Bool {
         if hasUnsavedChanges && !isCapsuleMode {
             switch PureZipPreferences.shared.deskUnsavedChangesAction {
             case "autoSave":
@@ -594,10 +628,10 @@ public final class ArchiveBrowsingSession: ObservableObject {
                     await savePendingChanges()
                     performCloseArchive()
                 }
-                return
+                return true
             case "discard":
                 performCloseArchive()
-                return
+                return true
             default: // "ask"
                 let alert = NSAlert()
                 alert.messageText = "存在未保存的修改"
@@ -611,16 +645,17 @@ public final class ArchiveBrowsingSession: ObservableObject {
                         await savePendingChanges()
                         performCloseArchive()
                     }
-                    return
+                    return true
                 } else if resp == .alertSecondButtonReturn {
                     performCloseArchive()
-                    return
+                    return true
                 } else {
-                    return
+                    return false
                 }
             }
         }
         performCloseArchive()
+        return true
     }
 
     /// Mounts the current DMG file with the macOS system DiskImageMounter/hdiutil and exits PureZip handling.
@@ -672,7 +707,9 @@ public final class ArchiveBrowsingSession: ObservableObject {
         diskImagePresentation = nil
         dmgAppIcon = nil
         dmgViewMode = .canvas
+        selectedEntryIDs = []
         selectedEntryID = nil
+        selectionAnchorID = nil
         selectedEntryPreview = nil
         quickLookItemURL = nil
         hoveredCandidate = nil
@@ -697,9 +734,30 @@ public final class ArchiveBrowsingSession: ObservableObject {
         ArchiveHoverPreviewPanelController.shared.hide()
         currentDirectoryPath = ArchiveBrowserProjection.canonicalDirectoryPath(path)
         searchQuery = ""
+        selectedEntryIDs = []
         selectedEntryID = nil
+        selectionAnchorID = nil
         selectedEntryPreview = nil
         try? refreshDisplayedEntries()
+    }
+
+    @discardableResult
+    public func navigateToOutermostRoot() -> Bool {
+        if !nestedStack.isEmpty {
+            Task { await popToNestedArchive(at: 0, directoryPath: "") }
+            return true
+        }
+        if viewMode == .columns && !isCapsuleMode {
+            let moved = !currentDirectoryPath.isEmpty || columnBrowserState.columnNodes.count > 1
+            if moved {
+                navigateToDirectory("")
+                columnBrowserState.syncColumnsToCurrentDirectory(path: "", session: self)
+            }
+            return moved
+        }
+        guard !currentDirectoryPath.isEmpty else { return false }
+        navigateToDirectory("")
+        return true
     }
 
     @discardableResult
@@ -823,7 +881,98 @@ public final class ArchiveBrowsingSession: ObservableObject {
         }
     }
 
-    // MARK: - Live Inspector & Preview
+    // MARK: - Live Inspector & Multi-Selection
+
+    public var selectedEntries: [ArchiveEntry] {
+        if !selectedEntryIDs.isEmpty {
+            let matches = displayedEntries.filter { selectedEntryIDs.contains($0.id) }
+            if !matches.isEmpty { return matches }
+        }
+        if let id = selectedEntryID,
+           let entry = displayedEntries.first(where: { $0.id == id }) ?? selectedEntryPreview?.entry {
+            return [entry]
+        }
+        return []
+    }
+
+    public func isEntrySelected(_ entry: ArchiveEntry) -> Bool {
+        selectedEntryIDs.contains(entry.id) || selectedEntryID == entry.id
+    }
+
+    public func entriesForAction(triggeredOn entry: ArchiveEntry) -> [ArchiveEntry] {
+        if selectedEntryIDs.count > 1 && selectedEntryIDs.contains(entry.id) {
+            let matches = selectedEntries
+            if !matches.isEmpty { return matches }
+        }
+        return [entry]
+    }
+
+    public func selectAllDisplayedEntries() {
+        guard !displayedEntries.isEmpty else { return }
+        selectedEntryIDs = Set(displayedEntries.map(\.id))
+        if selectedEntryID == nil || !selectedEntryIDs.contains(selectedEntryID!) {
+            selectedEntryID = displayedEntries.first?.id
+        }
+        selectionAnchorID = selectedEntryID
+    }
+
+    public func handleEntryClick(_ entry: ArchiveEntry, modifiers: NSEvent.ModifierFlags) {
+        if modifiers.contains(.shift),
+           let anchorID = selectionAnchorID ?? selectedEntryID,
+           let anchorIdx = displayedEntries.firstIndex(where: { $0.id == anchorID }),
+           let targetIdx = displayedEntries.firstIndex(where: { $0.id == entry.id }) {
+            let range = min(anchorIdx, targetIdx)...max(anchorIdx, targetIdx)
+            selectedEntryIDs = Set(displayedEntries[range].map(\.id))
+            selectedEntryID = entry.id
+            if selectedEntryIDs.count == 1 {
+                loadPreviewForPrimary(entry)
+            }
+            return
+        }
+
+        if modifiers.contains(.command) {
+            var next = selectedEntryIDs
+            if next.isEmpty, let existing = selectedEntryID {
+                next.insert(existing)
+            }
+            if next.contains(entry.id) {
+                next.remove(entry.id)
+                selectedEntryIDs = next
+                if selectedEntryID == entry.id {
+                    let fallback = displayedEntries.first(where: { next.contains($0.id) })
+                    selectedEntryID = fallback?.id
+                    if let fallback, next.count == 1 {
+                        loadPreviewForPrimary(fallback)
+                    } else if next.isEmpty {
+                        selectedEntryPreview = nil
+                    }
+                }
+            } else {
+                next.insert(entry.id)
+                selectedEntryIDs = next
+                selectedEntryID = entry.id
+                selectionAnchorID = entry.id
+                if next.count == 1 {
+                    loadPreviewForPrimary(entry)
+                }
+            }
+            return
+        }
+
+        selectEntry(entry)
+    }
+
+    private func loadPreviewForPrimary(_ entry: ArchiveEntry) {
+        previewLoadTask?.cancel()
+        previewLoadTask = nil
+        prefetchTask?.cancel()
+        prefetchTask = nil
+        cleanupActiveMediaTemp()
+        isLoadingEntryPreview = false
+        QuickLookPreviewController.shared.updatePreviewIfVisible(for: entry, session: self)
+        previewLoadTask = Task { await loadEntryPreview(for: entry) }
+        prefetchNeighbors(around: entry)
+    }
 
     public func selectEntry(_ entry: ArchiveEntry?) {
         previewLoadTask?.cancel()
@@ -834,6 +983,8 @@ public final class ArchiveBrowsingSession: ObservableObject {
         isLoadingEntryPreview = false
 
         selectedEntryID = entry?.id
+        selectionAnchorID = entry?.id
+        selectedEntryIDs = entry.map { [$0.id] } ?? []
         guard let entry else {
             selectedEntryPreview = nil
             return
@@ -871,6 +1022,11 @@ public final class ArchiveBrowsingSession: ObservableObject {
         }
 
         let broker = self.broker
+        let password = self.currentArchivePassword
+        let stagedOverrides: [String: URL] = Dictionary(uniqueKeysWithValues: candidates.compactMap { cand in
+            guard let url = self.stagedLocalURL(for: cand) else { return nil }
+            return (cand.id, url)
+        })
         prefetchTask = Task.detached(priority: .utility) {
             for cand in candidates {
                 guard !Task.isCancelled else { break }
@@ -885,7 +1041,17 @@ public final class ArchiveBrowsingSession: ObservableObject {
                 if isImg && PreviewArtifactCache.shared.image(for: key) != nil { continue }
 
                 do {
-                    let extracted = try await PreviewArtifactCache.shared.sharedExtractedFile(for: cand, in: archiveURL, broker: broker)
+                    let extracted: URL
+                    if let local = stagedOverrides[cand.id], FileManager.default.fileExists(atPath: local.path) {
+                        extracted = local
+                    } else {
+                        extracted = try await PreviewArtifactCache.shared.sharedExtractedFile(
+                            for: cand,
+                            in: archiveURL,
+                            broker: broker,
+                            password: password
+                        )
+                    }
                     guard !Task.isCancelled else { break }
                     if isVid {
                         let vData = await MediaPreviewExtractor.extractVideoData(
@@ -916,7 +1082,7 @@ public final class ArchiveBrowsingSession: ObservableObject {
     }
 
     @discardableResult
-    public func navigateSelection(_ direction: NavigationDirection) -> Bool {
+    public func navigateSelection(_ direction: NavigationDirection, extendSelection: Bool = false) -> Bool {
         guard currentArchiveURL != nil else { return false }
 
         if viewMode == .columns && !isCapsuleMode {
@@ -928,11 +1094,19 @@ public final class ArchiveBrowsingSession: ObservableObject {
                 switch direction {
                 case .up:
                     let target = currentIndex.map { max(0, $0 - 1) } ?? (entries.count - 1)
-                    selectEntry(entries[target])
+                    if extendSelection {
+                        handleEntryClick(entries[target], modifiers: .shift)
+                    } else {
+                        selectEntry(entries[target])
+                    }
                     return true
                 case .down:
                     let target = currentIndex.map { min(entries.count - 1, $0 + 1) } ?? 0
-                    selectEntry(entries[target])
+                    if extendSelection {
+                        handleEntryClick(entries[target], modifiers: .shift)
+                    } else {
+                        selectEntry(entries[target])
+                    }
                     return true
                 case .left, .right:
                     return false
@@ -950,11 +1124,19 @@ public final class ArchiveBrowsingSession: ObservableObject {
             switch direction {
             case .up:
                 let target = currentIndex.map { max(0, $0 - 1) } ?? (entries.count - 1)
-                selectEntry(entries[target])
+                if extendSelection {
+                    handleEntryClick(entries[target], modifiers: .shift)
+                } else {
+                    selectEntry(entries[target])
+                }
                 return true
             case .down:
                 let target = currentIndex.map { min(entries.count - 1, $0 + 1) } ?? 0
-                selectEntry(entries[target])
+                if extendSelection {
+                    handleEntryClick(entries[target], modifiers: .shift)
+                } else {
+                    selectEntry(entries[target])
+                }
                 return true
             case .left, .right:
                 // Scheme B: Direction keys do NOT change hierarchy!
@@ -966,13 +1148,21 @@ public final class ArchiveBrowsingSession: ObservableObject {
             case .right:
                 // Move to next entry; when at end of row, wraps to start of next row
                 let target = currentIndex.map { min(entries.count - 1, $0 + 1) } ?? 0
-                selectEntry(entries[target])
+                if extendSelection {
+                    handleEntryClick(entries[target], modifiers: .shift)
+                } else {
+                    selectEntry(entries[target])
+                }
                 return true
             case .left:
                 // Move to previous entry; when at start of row, wraps to end of previous row
                 if let idx = currentIndex {
                     if idx > 0 {
-                        selectEntry(entries[idx - 1])
+                        if extendSelection {
+                            handleEntryClick(entries[idx - 1], modifiers: .shift)
+                        } else {
+                            selectEntry(entries[idx - 1])
+                        }
                         return true
                     }
                     // At boundary index 0, stop at boundary. Direction keys do NOT change hierarchy!
@@ -984,12 +1174,20 @@ public final class ArchiveBrowsingSession: ObservableObject {
             case .down:
                 // Move down by one row (index + columnCount)
                 let target = currentIndex.map { min(entries.count - 1, $0 + cols) } ?? 0
-                selectEntry(entries[target])
+                if extendSelection {
+                    handleEntryClick(entries[target], modifiers: .shift)
+                } else {
+                    selectEntry(entries[target])
+                }
                 return true
             case .up:
                 // Move up by one row (index - columnCount)
                 let target = currentIndex.map { max(0, $0 - cols) } ?? 0
-                selectEntry(entries[target])
+                if extendSelection {
+                    handleEntryClick(entries[target], modifiers: .shift)
+                } else {
+                    selectEntry(entries[target])
+                }
                 return true
             }
         }
@@ -1035,6 +1233,87 @@ public final class ArchiveBrowsingSession: ObservableObject {
         }
     }
 
+    /// Returns the local disk URL if `entry` is a staged (not-yet-saved) `.add` item or a descendant inside one.
+    public func stagedLocalURL(for entry: ArchiveEntry) -> URL? {
+        var lookupPath = entry.canonicalPath
+        for op in undoStack.reversed() {
+            switch op {
+            case let .rename(originalEntry, newEntry):
+                let newCanon = newEntry.canonicalPath
+                let origCanon = originalEntry.canonicalPath
+                if lookupPath == newCanon {
+                    lookupPath = origCanon
+                } else if lookupPath.hasPrefix(newCanon + "/") {
+                    lookupPath = origCanon + String(lookupPath.dropFirst(newCanon.count))
+                }
+            case let .add(sourceURL, archivePath, _, _):
+                let addedCanon = ArchiveBrowserProjection.canonicalDirectoryPath(archivePath)
+                if lookupPath == addedCanon {
+                    if FileManager.default.fileExists(atPath: sourceURL.path) {
+                        return sourceURL
+                    }
+                } else if lookupPath.hasPrefix(addedCanon + "/") {
+                    let rel = String(lookupPath.dropFirst(addedCanon.count + 1))
+                    let childURL = sourceURL.appendingPathComponent(rel)
+                    if FileManager.default.fileExists(atPath: childURL.path) {
+                        return childURL
+                    }
+                }
+            case .delete:
+                break
+            }
+        }
+        return nil
+    }
+
+    /// Unwinds any unsaved `.rename` operations so extraction targets the path that actually exists in the on-disk archive.
+    public func sourceEntryOnDisk(for entry: ArchiveEntry) -> ArchiveEntry {
+        var diskPath = entry.canonicalPath
+        for op in undoStack.reversed() {
+            if case let .rename(originalEntry, newEntry) = op {
+                let newCanon = newEntry.canonicalPath
+                let origCanon = originalEntry.canonicalPath
+                if diskPath == newCanon {
+                    diskPath = origCanon
+                } else if diskPath.hasPrefix(newCanon + "/") {
+                    diskPath = origCanon + String(diskPath.dropFirst(newCanon.count))
+                }
+            }
+        }
+        guard diskPath != entry.canonicalPath else { return entry }
+        return ArchiveEntry(
+            id: entry.id,
+            path: diskPath,
+            type: entry.type,
+            uncompressedSize: entry.uncompressedSize,
+            compressedSize: entry.compressedSize,
+            modifiedAt: entry.modifiedAt,
+            permissions: entry.permissions,
+            checksum: entry.checksum,
+            encrypted: entry.encrypted,
+            linkTarget: entry.linkTarget,
+            duplicateRecordCount: entry.duplicateRecordCount
+        )
+    }
+
+    /// Resolves a previewable local file URL for `entry`, supporting unsaved staged additions, unsaved renames,
+    /// and password-protected archives transparently.
+    public func resolvePreviewFileURL(for entry: ArchiveEntry) async throws -> URL {
+        if let localURL = stagedLocalURL(for: entry) {
+            return localURL
+        }
+        guard let archiveURL = currentArchiveURL else {
+            throw ArchiveEngineError.io("当前未打开归档")
+        }
+        let diskEntry = sourceEntryOnDisk(for: entry)
+        return try await PreviewArtifactCache.shared.sharedExtractedFile(
+            for: diskEntry,
+            in: archiveURL,
+            broker: broker,
+            password: currentArchivePassword
+        )
+    }
+
     public func loadEntryPreview(for entry: ArchiveEntry) async {
         guard !Task.isCancelled, selectedEntryID == entry.id else { return }
         guard let archiveURL = currentArchiveURL else { return }
@@ -1078,6 +1357,7 @@ public final class ArchiveBrowsingSession: ObservableObject {
         }
 
         let cacheKey = "\(archiveURL.path):\(entry.path)"
+        PreviewArtifactCache.shared.setProtectedActiveKey(cacheKey)
         if isNested, let cachedSummary = PreviewArtifactCache.shared.nestedArchiveSummary(for: cacheKey) {
             guard !Task.isCancelled, selectedEntryID == entry.id else { return }
             isLoadingEntryPreview = false
@@ -1133,11 +1413,7 @@ public final class ArchiveBrowsingSession: ObservableObject {
         }
 
         do {
-            let extractedURL = try await PreviewArtifactCache.shared.sharedExtractedFile(
-                for: entry,
-                in: archiveURL,
-                broker: broker
-            )
+            let extractedURL = try await resolvePreviewFileURL(for: entry)
 
             guard !Task.isCancelled, selectedEntryID == entry.id else { return }
 
@@ -1340,13 +1616,17 @@ public final class ArchiveBrowsingSession: ObservableObject {
         return currentArchiveURL?.deletingLastPathComponent()
     }
 
-    /// Extracts all entries to a dedicated subfolder named after the archive stem (e.g. `a.zip` -> `parent/a/`)
+    /// Extracts all entries smartly: single top-level folder releases directly (anti-nesting);
+    /// multiple top-level items or a single loose file wraps into a folder named after the archive stem.
     public func extractToNamedSubfolder(expandNestedArchives: Bool = false) async {
         guard let parentDir = outermostArchiveDirectoryURL else { return }
         let stem = suggestedExtractionFolderName
-        let targetDir = parentDir.appendingPathComponent(stem, isDirectory: true)
-        try? FileManager.default.createDirectory(at: targetDir, withIntermediateDirectories: true)
-        await extractArchive(entries: [], to: targetDir, expandNestedArchives: expandNestedArchives)
+        await extractArchive(
+            entries: [],
+            to: parentDir,
+            expandNestedArchives: expandNestedArchives,
+            smartEnclosingFolderName: stem
+        )
     }
 
     /// Extracts all entries directly into the parent directory alongside the archive (flat)
@@ -1390,11 +1670,7 @@ public final class ArchiveBrowsingSession: ObservableObject {
         progressFraction = nil
         statusMessage = "正在直接解压内部压缩包: \(entry.name)..."
         do {
-            let extractedArchiveURL = try await PreviewArtifactCache.shared.sharedExtractedFile(
-                for: entry,
-                in: archiveURL,
-                broker: broker
-            )
+            let extractedArchiveURL = try await resolvePreviewFileURL(for: entry)
             let stem = ArchiveVolumeFamily.extractionFolderStem(for: URL(fileURLWithPath: entry.name))
             let targetDir = ArchiveOutputFamily.collisionFreeBaseURL(
                 for: parentDir.appendingPathComponent(stem, isDirectory: true)
@@ -1491,104 +1767,126 @@ public final class ArchiveBrowsingSession: ObservableObject {
     public func extractArchive(
         entries: [ArchiveEntry] = [],
         to destinationDir: URL,
-        expandNestedArchives: Bool = false
+        expandNestedArchives: Bool = false,
+        smartEnclosingFolderName: String? = nil
     ) async {
         guard let archiveURL = currentArchiveURL else { return }
+        activeExtractionTask?.cancel()
+        activeErrorMessage = nil
         isBusy = true
         progressFraction = 0.0
         statusMessage = expandNestedArchives
             ? "正在解压 \(archiveURL.lastPathComponent) 并准备递归展开内部压缩包..."
             : "正在解压 \(archiveURL.lastPathComponent)..."
 
-        do {
-            let stageLease = try ManagedWorkFileStore.shared.makeStagingLease(prefix: "extract")
-            defer { stageLease.release() }
+        let task = Task { @MainActor in
+            do {
+                let stageLease = try ManagedWorkFileStore.shared.makeStagingLease(prefix: "extract")
+                defer { stageLease.release() }
 
-            try await broker.extract(
-                archiveURL,
-                entries: entries,
-                to: stageLease.url,
-                password: currentArchivePassword
-            ) { [weak self] prog in
-                Task { @MainActor in
-                    if let total = prog.total, total > 0 {
-                        self?.progressFraction = Double(prog.completed) / Double(total)
+                try await broker.extract(
+                    archiveURL,
+                    entries: entries,
+                    to: stageLease.url,
+                    password: currentArchivePassword
+                ) { [weak self] prog in
+                    Task { @MainActor in
+                        if let total = prog.total, total > 0 {
+                            self?.progressFraction = Double(prog.completed) / Double(total)
+                        }
                     }
                 }
-            }
+                try Task.checkCancellation()
 
-            var expandedNestedCount = 0
-            if expandNestedArchives {
-                expandedNestedCount = await recursivelyExpandNestedArchives(in: stageLease.url, maxDepth: 3)
-            }
+                var expandedNestedCount = 0
+                if expandNestedArchives {
+                    expandedNestedCount = await recursivelyExpandNestedArchives(in: stageLease.url, maxDepth: 3)
+                }
+                try Task.checkCancellation()
 
-            let excludeAux = PureZipPreferences.shared.autoExcludeSystemAuxiliary
-            let manifest = try ExtractionFinalizationManifest.prepare(
-                stagingDirectory: stageLease.url,
-                shouldRemove: excludeAux ? nil : { _ in false }
-            )
-            var collisionIndex = DestinationCollisionIndex()
-            let published = try FinderExtractionPublisher.publishMergingContents(
-                using: manifest,
-                to: destinationDir,
-                collisionIndex: &collisionIndex,
-                directoryConflictPolicy: .rename
-            )
-            if expandedNestedCount > 0 {
-                statusMessage = "解压完成: 共输出 \(published.count) 个顶层项至 \(destinationDir.path) (已递归展开 \(expandedNestedCount) 个内部压缩包)"
-            } else {
-                statusMessage = "解压完成: 共输出 \(published.count) 个顶层项至 \(destinationDir.path) (已过滤 \(manifest.filteredItemCount) 项 macOS 噪音元数据)"
-            }
-            NSWorkspace.shared.activateFileViewerSelecting(published)
+                let excludeAux = PureZipPreferences.shared.autoExcludeSystemAuxiliary
+                let manifest = try ExtractionFinalizationManifest.prepare(
+                    stagingDirectory: stageLease.url,
+                    shouldRemove: excludeAux ? nil : { _ in false }
+                )
+                var collisionIndex = DestinationCollisionIndex()
+                let published = try Self.publishWithConfiguredConflictPolicy(
+                    manifest: manifest,
+                    to: destinationDir,
+                    collisionIndex: &collisionIndex,
+                    smartEnclosingFolderName: smartEnclosingFolderName
+                )
+                if expandedNestedCount > 0 {
+                    statusMessage = "解压完成: 共输出 \(published.count) 个顶层项至 \(destinationDir.path) (已递归展开 \(expandedNestedCount) 个内部压缩包)"
+                } else {
+                    statusMessage = "解压完成: 共输出 \(published.count) 个顶层项至 \(destinationDir.path) (已过滤 \(manifest.filteredItemCount) 项 macOS 噪音元数据)"
+                }
+                if !published.isEmpty {
+                    NSWorkspace.shared.activateFileViewerSelecting(published)
+                }
 
-            // Post-extraction archive handling based on Preferences (only when extracting outermost archive)
-            if nestedStack.isEmpty {
-                switch PureZipPreferences.shared.extractionPostAction {
-                case "移入废纸篓":
-                    NSWorkspace.shared.recycle([archiveURL]) { _, _ in }
-                case "每次均询问":
-                    let alert = NSAlert()
-                    alert.messageText = "全部解压完成"
-                    alert.informativeText = "归档内容已成功解压至 \"\(destinationDir.lastPathComponent)\"。是否将原压缩包移入废纸篓？"
-                    alert.addButton(withTitle: "保留压缩包")
-                    alert.addButton(withTitle: "移入废纸篓")
-                    if alert.runModal() == .alertSecondButtonReturn {
+                // Post-extraction archive handling based on Preferences (only when extracting outermost archive)
+                if nestedStack.isEmpty && entries.isEmpty {
+                    switch PureZipPreferences.shared.extractionPostAction {
+                    case "移入废纸篓":
                         NSWorkspace.shared.recycle([archiveURL]) { _, _ in }
+                    case "每次均询问":
+                        let alert = NSAlert()
+                        alert.messageText = "全部解压完成"
+                        alert.informativeText = "归档内容已成功解压至 \"\(destinationDir.lastPathComponent)\"。是否将原压缩包移入废纸篓？"
+                        alert.addButton(withTitle: "保留压缩包")
+                        alert.addButton(withTitle: "移入废纸篓")
+                        if alert.runModal() == .alertSecondButtonReturn {
+                            NSWorkspace.shared.recycle([archiveURL]) { _, _ in }
+                        }
+                    default:
+                        break
                     }
-                default:
-                    break
                 }
-            }
 
-            // Auto-close window if enabled
-            if PureZipPreferences.shared.autoCloseAfterExtraction {
-                self.closeArchive()
-                MainWindowController.shared.hide()
-            }
-        } catch {
-            let errString = error.localizedDescription.lowercased()
-            if let engErr = error as? ArchiveEngineError, engErr == .wrongPassword || errString.contains("password") {
-                statusMessage = "解压需要密码"
-                promptForPassword(errorMessage: currentArchivePassword != nil ? "密码错误，请重新输入" : nil) { [weak self] enteredPassword in
-                    guard let self = self else { return }
-                    self.currentArchivePassword = enteredPassword
-                    Task {
-                        await self.extractArchive(entries: entries, to: destinationDir, expandNestedArchives: expandNestedArchives)
-                    }
+                // Auto-close window if enabled (only on full archive extraction)
+                if entries.isEmpty && PureZipPreferences.shared.autoCloseAfterExtraction {
+                    self.closeArchive()
+                    MainWindowController.shared.hide()
                 }
-            } else {
-                statusMessage = "解压失败: \(error.localizedDescription)"
+            } catch is CancellationError {
+                statusMessage = "已取消解压"
+            } catch {
+                let errString = error.localizedDescription.lowercased()
+                if let engErr = error as? ArchiveEngineError, engErr == .wrongPassword || errString.contains("password") {
+                    statusMessage = "解压需要密码"
+                    promptForPassword(errorMessage: currentArchivePassword != nil ? "密码错误，请重新输入" : nil) { [weak self] enteredPassword in
+                        guard let self = self else { return }
+                        self.currentArchivePassword = enteredPassword
+                        Task {
+                            await self.extractArchive(
+                                entries: entries,
+                                to: destinationDir,
+                                expandNestedArchives: expandNestedArchives,
+                                smartEnclosingFolderName: smartEnclosingFolderName
+                            )
+                        }
+                    }
+                } else {
+                    reportUserError("解压失败: \(error.localizedDescription)")
+                }
             }
+            progressFraction = nil
+            isBusy = false
+            activeExtractionTask = nil
         }
-        progressFraction = nil
-        isBusy = false
+
+        activeExtractionTask = task
+        await task.value
     }
 
     /// Directly extracts an archive to a specified directory without loading it into the main browser window.
     public func extractArchiveDirectly(
         archiveURL: URL,
         to destinationDir: URL,
+        password: String? = nil,
         expandNestedArchives: Bool = false,
+        smartEnclosingFolderName: String? = nil,
         onProgress: ((Double) -> Void)? = nil
     ) async throws -> [URL] {
         let stageLease = try ManagedWorkFileStore.shared.makeStagingLease(prefix: "extract-direct")
@@ -1598,7 +1896,7 @@ public final class ArchiveBrowsingSession: ObservableObject {
             archiveURL,
             entries: [],
             to: stageLease.url,
-            password: nil
+            password: password
         ) { prog in
             if let total = prog.total, total > 0 {
                 let fraction = Double(prog.completed) / Double(total)
@@ -1618,14 +1916,133 @@ public final class ArchiveBrowsingSession: ObservableObject {
             shouldRemove: excludeAux ? nil : { _ in false }
         )
         var collisionIndex = DestinationCollisionIndex()
-        let published = try FinderExtractionPublisher.publishMergingContents(
-            using: manifest,
+        let published = try Self.publishWithConfiguredConflictPolicy(
+            manifest: manifest,
             to: destinationDir,
             collisionIndex: &collisionIndex,
-            directoryConflictPolicy: .rename
+            smartEnclosingFolderName: smartEnclosingFolderName
         )
-        NSWorkspace.shared.activateFileViewerSelecting(published)
+        if !published.isEmpty {
+            NSWorkspace.shared.activateFileViewerSelecting(published)
+        }
         return published
+    }
+
+    /// Publishes an extracted staging manifest applying `PureZipPreferences.shared.extractionConflictPolicy`
+    /// (`rename` / `replace` / `skip` / `ask` with native macOS alert and "全部应用"), plus optional anti-nesting wrapping.
+    public static func publishWithConfiguredConflictPolicy(
+        manifest: ExtractionFinalizationManifest,
+        to destinationDir: URL,
+        collisionIndex: inout DestinationCollisionIndex,
+        smartEnclosingFolderName: String? = nil
+    ) throws -> [URL] {
+        // Smart anti-nesting: if caller requested wrapping into a named folder AND the archive has
+        // multiple top-level items (or a single loose file), wrap them inside a staging subfolder so
+        // the conflict policy applies uniformly to that folder. If there is already a single top-level
+        // directory, publish it directly without creating a double-nested folder!
+        var effectiveManifest = manifest
+        if let folderName = smartEnclosingFolderName, !folderName.isEmpty {
+            let isSingleTopLevelDirectory = manifest.topLevelNodes.count == 1 && manifest.topLevelNodes[0].kind == .directory
+            if !isSingleTopLevelDirectory && !manifest.topLevelNodes.isEmpty {
+                let fm = FileManager.default
+                let wrapperDir = manifest.stagingDirectory.appendingPathComponent(folderName, isDirectory: true)
+                try fm.createDirectory(at: wrapperDir, withIntermediateDirectories: true)
+                for node in manifest.topLevelNodes {
+                    let moved = wrapperDir.appendingPathComponent(node.name)
+                    if moved.standardizedFileURL != node.sourceURL.standardizedFileURL {
+                        try fm.moveItem(at: node.sourceURL, to: moved)
+                    }
+                }
+                effectiveManifest = try ExtractionFinalizationManifest.prepare(
+                    stagingDirectory: manifest.stagingDirectory,
+                    shouldRemove: { _ in false }
+                )
+            }
+        }
+
+        let prefPolicy = PureZipPreferences.shared.extractionConflictPolicy
+        switch prefPolicy {
+        case "replace":
+            return try FinderExtractionPublisher.publishMergingContents(
+                using: effectiveManifest,
+                to: destinationDir,
+                collisionIndex: &collisionIndex,
+                directoryConflictPolicy: .replace
+            )
+        case "skip":
+            return try FinderExtractionPublisher.publishMergingContents(
+                using: effectiveManifest,
+                to: destinationDir,
+                collisionIndex: &collisionIndex,
+                directoryConflictPolicy: .skip
+            )
+        case "ask":
+            var applyAllPolicy: FinderExtractionPublisher.DirectoryConflictPolicy? = nil
+            return try FinderExtractionPublisher.publishMergingContents(
+                using: effectiveManifest,
+                to: destinationDir,
+                collisionIndex: &collisionIndex,
+                directoryConflictPolicy: .rename,
+                resolveConflict: { itemName, isDirectory in
+                    if let remembered = applyAllPolicy {
+                        return remembered
+                    }
+                    NSApp.activate(ignoringOtherApps: true)
+                    let alert = NSAlert()
+                    alert.alertStyle = .warning
+                    alert.messageText = "目标位置已存在同名\(isDirectory ? "文件夹" : "文件")"
+                    alert.informativeText = "「\(itemName)」已存在于「\(destinationDir.lastPathComponent)」中，请选择处理方式。"
+                    alert.addButton(withTitle: "保留两者")
+                    alert.addButton(withTitle: "替换")
+                    alert.addButton(withTitle: "跳过")
+                    alert.addButton(withTitle: "停止")
+                    alert.showsSuppressionButton = true
+                    alert.suppressionButton?.title = "全部应用"
+
+                    let response = alert.runModal()
+                    let chosen: FinderExtractionPublisher.DirectoryConflictPolicy?
+                    switch response {
+                    case .alertFirstButtonReturn:
+                        chosen = .rename
+                    case .alertSecondButtonReturn:
+                        chosen = .replace
+                    case .alertThirdButtonReturn:
+                        chosen = .skip
+                    default:
+                        chosen = nil
+                    }
+                    if alert.suppressionButton?.state == .on, let chosen {
+                        applyAllPolicy = chosen
+                    }
+                    return chosen
+                }
+            )
+        default:
+            return try FinderExtractionPublisher.publishMergingContents(
+                using: effectiveManifest,
+                to: destinationDir,
+                collisionIndex: &collisionIndex,
+                directoryConflictPolicy: .rename
+            )
+        }
+    }
+
+    /// Extracts one or more selected entries (expanding directories to descendants) to a destination directory.
+    public func extractEntries(_ entries: [ArchiveEntry], to destinationDir: URL) async {
+        guard !entries.isEmpty else { return }
+        var expanded: [ArchiveEntry] = []
+        var seen = Set<String>()
+        for entry in entries {
+            if entry.type == .directory {
+                let desc = (try? entryIndex?.descendants(of: entry.path)) ?? [entry]
+                for item in desc where seen.insert(item.id).inserted {
+                    expanded.append(item)
+                }
+            } else if seen.insert(entry.id).inserted {
+                expanded.append(entry)
+            }
+        }
+        await extractArchive(entries: expanded, to: destinationDir)
     }
 
     /// Directly creates a zip/7z archive to a destination URL without loading it into the main browser window.
@@ -1704,17 +2121,18 @@ public final class ArchiveBrowsingSession: ObservableObject {
 
     public func stageDeleteSelected() {
         if isCapsuleMode && !PureZipPreferences.shared.capsuleWindowAllowEditing {
-            statusMessage = "当前 Pure Capsule 浮窗处于只读模式（可在设置中开启编辑权限）"
+            statusMessage = "当前迷你工作区处于只读模式（可在「设置 → 浏览与操作」中开启编辑权限）"
             return
         }
-        guard let found = selectedEntryPreview?.entry ?? (selectedEntryID.flatMap { selID in displayedEntries.first(where: { $0.id == selID }) ?? (try? entryIndex?.entry(forID: selID)) }) else { return }
-        stageDelete(entries: [found])
+        let targets = selectedEntries
+        guard !targets.isEmpty else { return }
+        stageDelete(entries: targets)
     }
 
     public func stageDelete(entries: [ArchiveEntry], autoSaveIfCapsule: Bool = true) {
         guard !isBusy, !entries.isEmpty else { return }
         if isCapsuleMode && !PureZipPreferences.shared.capsuleWindowAllowEditing {
-            statusMessage = "当前 Pure Capsule 浮窗处于只读模式（可在设置中开启编辑权限）"
+            statusMessage = "当前迷你工作区处于只读模式（可在「设置 → 浏览与操作」中开启编辑权限）"
             return
         }
         for entry in entries {
@@ -1724,7 +2142,9 @@ public final class ArchiveBrowsingSession: ObservableObject {
         redoStack.removeAll()
         hasUnsavedChanges = true
         indexRevision += 1
+        selectedEntryIDs = []
         selectedEntryID = nil
+        selectionAnchorID = nil
         selectedEntryPreview = nil
         try? refreshDisplayedEntries()
         statusMessage = "已从归档中删除 \(entries.count) 个项目"
@@ -1908,6 +2328,9 @@ public final class ArchiveBrowsingSession: ObservableObject {
         hasUnsavedChanges = true
         indexRevision += 1
         try? refreshDisplayedEntries()
+        if viewMode == .columns && !isCapsuleMode {
+            columnBrowserState.syncColumnsToCurrentDirectory(path: currentDirectoryPath, session: self)
+        }
 
         if urls.count == 1, let firstURL = urls.first {
             let origName = firstURL.lastPathComponent
@@ -2000,7 +2423,7 @@ public final class ArchiveBrowsingSession: ObservableObject {
             try await broker.apply(
                 ChangeSet(operations: ops),
                 to: archiveURL,
-                profile: CompressionProfile(format: desc.format, level: 6)
+                profile: CompressionProfile(format: desc.format, level: 6, password: currentArchivePassword)
             )
             undoStack.removeAll()
             redoStack.removeAll()
@@ -2008,7 +2431,7 @@ public final class ArchiveBrowsingSession: ObservableObject {
             await reloadArchiveInPlace()
             statusMessage = completionMessage ?? "已成功保存对归档的修改"
         } catch {
-            statusMessage = "保存归档失败: \(error.localizedDescription)"
+            reportUserError("保存归档失败: \(error.localizedDescription)")
         }
         isBusy = false
     }
@@ -2065,20 +2488,32 @@ public final class ArchiveBrowsingSession: ObservableObject {
 
         statusMessage = "正在创建「\(entry.name)」的副本..."
         let broker = self.broker
-        let isDirectory = entry.type == .directory
-        let descendants = isDirectory ? ((try? entryIndex?.descendants(of: entry.path)) ?? [entry]) : [entry]
+        let password = self.currentArchivePassword
+        let stagedDirect = self.stagedLocalURL(for: entry)
+        let diskEntry = self.sourceEntryOnDisk(for: entry)
+        let isDirectory = diskEntry.type == .directory
+        let descendants = isDirectory ? ((try? entryIndex?.descendants(of: entry.path))?.map { self.sourceEntryOnDisk(for: $0) } ?? [diskEntry]) : [diskEntry]
 
         Task {
             do {
+                if let stagedDirect, FileManager.default.fileExists(atPath: stagedDirect.path) {
+                    await MainActor.run {
+                        self.stageAdd(urls: [stagedDirect])
+                        if self.isCapsuleMode && PureZipPreferences.shared.capsuleWindowAllowEditing {
+                            Task { await self.savePendingChanges(completionMessage: "已创建副本并自动保存修改") }
+                        }
+                    }
+                    return
+                }
                 let stagingDir = FileManager.default.temporaryDirectory
                     .appendingPathComponent("PureZipDuplicatesStaging", isDirectory: true)
                     .appendingPathComponent(UUID().uuidString, isDirectory: true)
                 try FileManager.default.createDirectory(at: stagingDir, withIntermediateDirectories: true)
 
                 if isDirectory {
-                    try await broker.extract(archiveURL, entries: descendants, to: stagingDir)
+                    try await broker.extract(archiveURL, entries: descendants, to: stagingDir, password: password)
                 } else {
-                    try await broker.extract(archiveURL, entries: [entry], to: stagingDir)
+                    try await broker.extract(archiveURL, entries: [diskEntry], to: stagingDir, password: password)
                 }
 
                 var targetURL = stagingDir.appendingPathComponent(entry.path)
@@ -2123,20 +2558,32 @@ public final class ArchiveBrowsingSession: ObservableObject {
 
         statusMessage = "正在准备复制「\(entry.name)」..."
         let broker = self.broker
-        let isDirectory = entry.type == .directory
-        let descendants = isDirectory ? ((try? entryIndex?.descendants(of: entry.path)) ?? [entry]) : [entry]
+        let password = self.currentArchivePassword
+        let stagedDirect = self.stagedLocalURL(for: entry)
+        let diskEntry = self.sourceEntryOnDisk(for: entry)
+        let isDirectory = diskEntry.type == .directory
+        let descendants = isDirectory ? ((try? entryIndex?.descendants(of: entry.path))?.map { self.sourceEntryOnDisk(for: $0) } ?? [diskEntry]) : [diskEntry]
 
         Task {
             do {
+                if let stagedDirect, FileManager.default.fileExists(atPath: stagedDirect.path) {
+                    await MainActor.run {
+                        let pasteboard = NSPasteboard.general
+                        pasteboard.clearContents()
+                        pasteboard.writeObjects([stagedDirect as NSURL])
+                        self.statusMessage = "已复制「\(entry.name)」到剪贴板 (⌘V 可在此目录创建副本或粘贴至其它处)"
+                    }
+                    return
+                }
                 let stagingDir = FileManager.default.temporaryDirectory
                     .appendingPathComponent("PureZipClipboardStaging", isDirectory: true)
                     .appendingPathComponent(UUID().uuidString, isDirectory: true)
                 try FileManager.default.createDirectory(at: stagingDir, withIntermediateDirectories: true)
 
                 if isDirectory {
-                    try await broker.extract(archiveURL, entries: descendants, to: stagingDir)
+                    try await broker.extract(archiveURL, entries: descendants, to: stagingDir, password: password)
                 } else {
-                    try await broker.extract(archiveURL, entries: [entry], to: stagingDir)
+                    try await broker.extract(archiveURL, entries: [diskEntry], to: stagingDir, password: password)
                 }
 
                 var targetURL = stagingDir.appendingPathComponent(entry.path)
@@ -2178,7 +2625,7 @@ public final class ArchiveBrowsingSession: ObservableObject {
     public func pasteFromClipboard() {
         guard !isBusy, currentArchiveURL != nil else { return }
         if isCapsuleMode && !PureZipPreferences.shared.capsuleWindowAllowEditing {
-            statusMessage = "当前 Pure Capsule 浮窗处于只读模式（可在设置中开启编辑权限）"
+            statusMessage = "当前迷你工作区处于只读模式（可在「设置 → 浏览与操作」中开启编辑权限）"
             return
         }
         let pasteboard = NSPasteboard.general
@@ -2197,7 +2644,7 @@ public final class ArchiveBrowsingSession: ObservableObject {
     public func promptRename(for entry: ArchiveEntry) {
         guard !isBusy else { return }
         if isCapsuleMode && !PureZipPreferences.shared.capsuleWindowAllowEditing {
-            statusMessage = "当前 Pure Capsule 浮窗处于只读模式（可在设置中开启编辑权限）"
+            statusMessage = "当前迷你工作区处于只读模式（可在「设置 → 浏览与操作」中开启编辑权限）"
             return
         }
         entryBeingRenamed = entry
@@ -2222,9 +2669,9 @@ public final class ArchiveBrowsingSession: ObservableObject {
     }
 
     public func addFilesToCurrentArchive(_ urls: [URL]) async {
-        guard !isBusy else { return }
+        guard activeExtractionTask == nil else { return }
         if isCapsuleMode && !PureZipPreferences.shared.capsuleWindowAllowEditing {
-            statusMessage = "当前 Pure Capsule 浮窗处于只读模式（可在设置中开启编辑权限）"
+            reportUserError("当前迷你工作区处于只读模式（可在「设置 → 浏览与操作」中开启编辑权限）")
             return
         }
         stageAdd(urls: urls)
@@ -2259,7 +2706,7 @@ public final class ArchiveBrowsingSession: ObservableObject {
         QuickActionProgressHUD.shared.update(progress: 0.5, subtitle: archiveURL.lastPathComponent)
 
         do {
-            try await broker.test(archiveURL)
+            try await broker.test(archiveURL, password: currentArchivePassword)
             statusMessage = "校验通过: \(archiveURL.lastPathComponent) 所有条目 CRC32 完整无损"
             QuickActionProgressHUD.shared.finish(
                 message: "校验通过: CRC32 与结构完整无损",
@@ -2303,13 +2750,13 @@ public final class ArchiveBrowsingSession: ObservableObject {
         isBusy = false
     }
 
-    // MARK: - Pure Shelf (Menu Bar Drop Shelf)
+    // MARK: - Menu Bar Shelf
 
     public func addToShelf(_ urls: [URL]) {
         for u in urls.map(\.standardizedFileURL) where !shelfItems.contains(u) {
             shelfItems.append(u)
         }
-        statusMessage = "Pure Shelf 当前共 \(shelfItems.count) 项"
+        statusMessage = L10n.t("菜单暂存台当前共 \(shelfItems.count) 项")
     }
 
     public func removeFromShelf(_ url: URL) {
@@ -2391,7 +2838,7 @@ public final class ArchiveBrowsingSession: ObservableObject {
         let dedupedArchives = ArchiveVolumeFamily.deduplicatedPrimaryArchives(from: archiveCandidates)
 
         guard !dedupedArchives.isEmpty else {
-            statusMessage = "Pure Shelf 中未检测到支持的压缩包"
+            statusMessage = L10n.t("菜单暂存台中未检测到支持的压缩包")
             return
         }
 
@@ -2401,16 +2848,39 @@ public final class ArchiveBrowsingSession: ObservableObject {
 
         if dedupedArchives.count == 1, let single = dedupedArchives.first {
             let stem = ArchiveVolumeFamily.extractionFolderStem(for: single)
-            let dest = single.deletingLastPathComponent().appendingPathComponent(stem, isDirectory: true)
+            let parentDir = single.deletingLastPathComponent()
             Task {
-                statusMessage = "正在解压 \(single.lastPathComponent) 到 \(stem)/..."
+                statusMessage = "正在解压 \(single.lastPathComponent)..."
                 do {
-                    try FileManager.default.createDirectory(at: dest, withIntermediateDirectories: true)
-                    try await broker.extract(single, entries: [], to: dest, password: nil)
-                    statusMessage = "已成功解压到 \(stem)/"
-                    NSWorkspace.shared.selectFile(dest.path, inFileViewerRootedAtPath: single.deletingLastPathComponent().path)
+                    let published = try await extractArchiveDirectly(
+                        archiveURL: single,
+                        to: parentDir,
+                        smartEnclosingFolderName: stem
+                    )
+                    statusMessage = "已成功解压 \(single.lastPathComponent)（\(published.count) 项）"
                 } catch {
-                    statusMessage = "解压失败: \(error.localizedDescription)"
+                    let errString = error.localizedDescription.lowercased()
+                    if let engErr = error as? ArchiveEngineError, engErr == .wrongPassword || errString.contains("password") {
+                        statusMessage = "解压需要密码"
+                        promptForPassword(errorMessage: nil) { [weak self] enteredPassword in
+                            guard let self else { return }
+                            Task {
+                                do {
+                                    let published = try await self.extractArchiveDirectly(
+                                        archiveURL: single,
+                                        to: parentDir,
+                                        password: enteredPassword,
+                                        smartEnclosingFolderName: stem
+                                    )
+                                    self.statusMessage = "已成功解压 \(single.lastPathComponent)（\(published.count) 项）"
+                                } catch {
+                                    self.reportUserError("解压失败: \(error.localizedDescription)")
+                                }
+                            }
+                        }
+                    } else {
+                        reportUserError("解压失败: \(error.localizedDescription)")
+                    }
                 }
             }
         } else {

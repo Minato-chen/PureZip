@@ -165,62 +165,6 @@ public struct CompressedStreamEngine: ArchiveEngine {
     }
 }
 
-// MARK: - LzipEngine
-
-/// Handles `.lz` / `.tlz` lzip archives.
-public struct LzipEngine: ArchiveEngine {
-    public let id: String = "lzip"
-    public let supportedFormats: Set<ArchiveFormat> = [.lzip]
-
-    public init() {}
-
-    public func capabilities(for format: ArchiveFormat) -> ArchiveCapabilitySet {
-        format == .lzip ? [.list, .extract, .create, .test] : []
-    }
-
-    public func probe(_ url: URL) async throws -> ArchiveFormatDescriptor? {
-        let desc = ArchiveFormatDescriptor.detect(at: url)
-        return desc.format == .lzip ? desc : nil
-    }
-
-    public func list(_ url: URL, password: String? = nil) -> AsyncThrowingStream<[ArchiveEntry], Error> {
-        BSDTarEngine().list(url, password: password)
-    }
-
-    public func extract(
-        _ url: URL,
-        entries: [ArchiveEntry],
-        to destination: URL,
-        password: String? = nil,
-        progress: (@Sendable (ArchiveTaskProgress) -> Void)? = nil
-    ) async throws {
-        try await BSDTarEngine().extract(url, entries: entries, to: destination, password: password, progress: progress)
-    }
-
-    public func create(
-        sources: [URL],
-        at destination: URL,
-        profile: CompressionProfile,
-        sourceMode: ArchiveCreationSourceMode = .preparedDirect,
-        progress: (@Sendable (ArchiveTaskProgress) -> Void)? = nil
-    ) async throws {
-        try await BSDTarEngine().create(sources: sources, at: destination, profile: profile, sourceMode: sourceMode, progress: progress)
-    }
-
-    public func apply(
-        _ changes: ChangeSet,
-        to archiveURL: URL,
-        profile: CompressionProfile,
-        progress: (@Sendable (ArchiveTaskProgress) -> Void)? = nil
-    ) async throws {
-        throw ArchiveEngineError.unsupportedCapability(.lzip, .update)
-    }
-
-    public func test(_ url: URL, password: String? = nil) async throws {
-        try await BSDTarEngine().test(url, password: password)
-    }
-}
-
 // MARK: - DiskImagePresentation & DiskImageEngine
 
 public struct DiskImagePresentation: Codable, Sendable, Hashable {

@@ -65,13 +65,18 @@ public enum LegacyCJKFilenameDecoder {
         let candidates: [LegacyFilenameEncoding] = [.gb18030, .cp932, .cp949, .cp950]
         var best: CandidateScore?
 
+        let gb2312Enc = String.Encoding(
+            rawValue: CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(CFStringEncodings.GB_2312_80.rawValue))
+        )
+        let isPureGB2312 = (String(data: rawBytes, encoding: gb2312Enc) != nil)
+
         for candidate in candidates {
             guard let str = String(data: rawBytes, encoding: candidate.stringEncoding),
                   !str.isEmpty,
                   !str.contains("\u{FFFD}") else {
                 continue
             }
-            let scored = score(decoded: str, encoding: candidate)
+            let scored = score(decoded: str, encoding: candidate, isPureGB2312: isPureGB2312)
             if let currentBest = best {
                 if scored.totalScore > currentBest.totalScore {
                     best = scored
@@ -88,7 +93,7 @@ public enum LegacyCJKFilenameDecoder {
         return (fallback, .latin1)
     }
 
-    public static func score(decoded: String, encoding: LegacyFilenameEncoding) -> CandidateScore {
+    public static func score(decoded: String, encoding: LegacyFilenameEncoding, isPureGB2312: Bool = false) -> CandidateScore {
         var han = 0
         var kana = 0
         var hangul = 0
@@ -112,15 +117,22 @@ public enum LegacyCJKFilenameDecoder {
 
         // Language-specific script affinity bonus
         var scriptBonus = 0
+        let preferredLang = Locale.preferredLanguages.first?.lowercased() ?? ""
         switch encoding {
         case .gb18030, .gbk:
-            scriptBonus = han * 4 - kana * 2 - hangul * 3
+            let gb2312Bonus = isPureGB2312 ? (han * 2 + 6) : 0
+            let localeBoost = preferredLang.hasPrefix("zh-hans") || preferredLang.hasPrefix("zh-cn") ? 2 : 0
+            scriptBonus = han * 4 + gb2312Bonus + localeBoost - kana * 2 - hangul * 3
         case .cp932:
-            scriptBonus = kana * 6 + han * 3 - hangul * 3
+            let localeBoost = preferredLang.hasPrefix("ja") ? 4 : 0
+            scriptBonus = kana * 10 + han * 3 + localeBoost - hangul * 3
         case .cp949:
-            scriptBonus = hangul * 6 + han * 2 - kana * 3
+            let localeBoost = preferredLang.hasPrefix("ko") ? 6 : 0
+            let mixedNoisePenalty = (hangul > 0 && han > 0) ? (han * 4) : 0
+            scriptBonus = hangul * 4 + han * 2 + localeBoost - kana * 3 - mixedNoisePenalty
         case .cp950:
-            scriptBonus = han * 3 - kana * 2 - hangul * 3
+            let localeBoost = preferredLang.hasPrefix("zh-hant") || preferredLang.hasPrefix("zh-tw") || preferredLang.hasPrefix("zh-hk") ? 4 : 0
+            scriptBonus = han * 3 + localeBoost - kana * 2 - hangul * 3
         default:
             break
         }

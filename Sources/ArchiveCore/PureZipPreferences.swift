@@ -29,10 +29,13 @@ public final class PureZipPreferences: ObservableObject {
         static let hoverPreviewFrameless      = "PureZip.General.HoverPreviewFrameless"
 
         static let compressionPurpose         = "PureZip.Compression.DefaultPurpose"
+        static let defaultCompressionFormat   = "PureZip.Compression.DefaultFormat"
+        static let preserveMacMetadata        = "PureZip.Compression.PreserveMacMetadata"
         static let compressionLevel           = "PureZip.Compression.DefaultLevel"
         static let defaultCreateSplitVolumes  = "PureZip.Compression.CreateSplitVolumes"
 
         static let quickExtractOnDoubleClick  = "PureZip.Extraction.QuickExtractOnDoubleClick"
+        static let extractionConflictPolicy   = "PureZip.Extraction.ConflictPolicy"
         static let extractionPostAction       = "PureZip.Extraction.PostAction"
         static let autoCloseAfterExtraction   = "PureZip.Extraction.AutoClose"
         static let autoExcludeSystemAuxiliary = "PureZip.Extraction.ExcludeSystemAuxiliary"
@@ -129,6 +132,16 @@ public final class PureZipPreferences: ObservableObject {
         didSet { defaults.set(compressionPurpose.rawValue, forKey: Key.compressionPurpose) }
     }
 
+    /// Default format string: "zip" | "sevenZip" | "tar"
+    @Published public var defaultCompressionFormat: String {
+        didSet { defaults.set(defaultCompressionFormat, forKey: Key.defaultCompressionFormat) }
+    }
+
+    /// Whether ZIP creation preserves macOS resource forks / xattrs (false = clean cross-platform UTF-8 ZIP)
+    @Published public var preserveMacMetadataOnCompress: Bool {
+        didSet { defaults.set(preserveMacMetadataOnCompress, forKey: Key.preserveMacMetadata) }
+    }
+
     @Published public var compressionLevel: Int {
         didSet { defaults.set(compressionLevel, forKey: Key.compressionLevel) }
     }
@@ -141,6 +154,11 @@ public final class PureZipPreferences: ObservableObject {
 
     @Published public var quickExtractOnDoubleClick: Bool {
         didSet { defaults.set(quickExtractOnDoubleClick, forKey: Key.quickExtractOnDoubleClick) }
+    }
+
+    /// Extraction conflict policy: "rename" | "ask" | "replace" | "skip"
+    @Published public var extractionConflictPolicy: String {
+        didSet { defaults.set(extractionConflictPolicy, forKey: Key.extractionConflictPolicy) }
     }
 
     @Published public var extractionPostAction: String {
@@ -307,12 +325,28 @@ public final class PureZipPreferences: ObservableObject {
 
         // 2. Compression
         let rawPurpose = defaults.string(forKey: Key.compressionPurpose) ?? "general"
-        self.compressionPurpose = ArchiveCreationPurpose(rawValue: rawPurpose) ?? .general
+        let parsedPurpose = ArchiveCreationPurpose(rawValue: rawPurpose) ?? .general
+        self.compressionPurpose = parsedPurpose
+        if let storedFormat = defaults.string(forKey: Key.defaultCompressionFormat) {
+            self.defaultCompressionFormat = storedFormat
+        } else {
+            switch parsedPurpose {
+            case .smallest: self.defaultCompressionFormat = "sevenZip"
+            case .linux: self.defaultCompressionFormat = "tar"
+            default: self.defaultCompressionFormat = "zip"
+            }
+        }
+        if defaults.object(forKey: Key.preserveMacMetadata) != nil {
+            self.preserveMacMetadataOnCompress = defaults.bool(forKey: Key.preserveMacMetadata)
+        } else {
+            self.preserveMacMetadataOnCompress = (parsedPurpose == .mac)
+        }
         self.compressionLevel = defaults.object(forKey: Key.compressionLevel) as? Int ?? 2
         self.defaultCreateSplitVolumes = defaults.bool(forKey: Key.defaultCreateSplitVolumes)
 
         // 3. Extraction
         self.quickExtractOnDoubleClick = defaults.bool(forKey: Key.quickExtractOnDoubleClick)
+        self.extractionConflictPolicy = defaults.string(forKey: Key.extractionConflictPolicy) ?? "rename"
         self.extractionPostAction = defaults.string(forKey: Key.extractionPostAction) ?? "每次均询问"
         self.autoCloseAfterExtraction = defaults.object(forKey: Key.autoCloseAfterExtraction) as? Bool ?? true
         self.autoExcludeSystemAuxiliary = defaults.object(forKey: Key.autoExcludeSystemAuxiliary) as? Bool ?? true
@@ -480,15 +514,20 @@ public final class PureZipPreferences: ObservableObject {
                 (NSAppearance(named: .aqua) ?? NSAppearance(named: .vibrantLight)!)
         }
     }
+    private var lastObservedEffectiveAppearanceName: NSAppearance.Name?
     #endif
 
     /// 监听系统外观变化（仅注册一次），在“跟随系统”模式下刷新 SwiftUI 视图
     private func observeSystemAppearanceIfNeeded() {
         #if canImport(AppKit)
         guard systemAppearanceObservation == nil, let app = NSApp else { return }
-        systemAppearanceObservation = app.observe(\.effectiveAppearance, options: [.new]) { [weak self] _, _ in
+        lastObservedEffectiveAppearanceName = app.effectiveAppearance.name
+        systemAppearanceObservation = app.observe(\.effectiveAppearance, options: [.new]) { [weak self] app, _ in
+            let newName = app.effectiveAppearance.name
             Task { @MainActor in
                 guard let self, self.appearanceMode != "light", self.appearanceMode != "dark" else { return }
+                guard self.lastObservedEffectiveAppearanceName != newName else { return }
+                self.lastObservedEffectiveAppearanceName = newName
                 self.objectWillChange.send()
                 NotificationCenter.default.post(name: NSNotification.Name("PureZipAppearanceDidChange"), object: nil)
             }
@@ -500,11 +539,20 @@ public final class PureZipPreferences: ObservableObject {
         #if canImport(AppKit)
         observeSystemAppearanceIfNeeded()
         let appAppearance = effectiveNSAppearance
-        NSApp?.appearance = appAppearance
-        for window in NSApp?.windows ?? [] {
-            window.appearance = appAppearance
+        var changed = false
+        if NSApp?.appearance?.name != appAppearance?.name {
+            NSApp?.appearance = appAppearance
+            changed = true
         }
-        NotificationCenter.default.post(name: NSNotification.Name("PureZipAppearanceDidChange"), object: appAppearance)
+        for window in NSApp?.windows ?? [] {
+            if window.appearance?.name != appAppearance?.name {
+                window.appearance = appAppearance
+                changed = true
+            }
+        }
+        if changed {
+            NotificationCenter.default.post(name: NSNotification.Name("PureZipAppearanceDidChange"), object: appAppearance)
+        }
         #endif
     }
 
@@ -643,10 +691,13 @@ public final class PureZipPreferences: ObservableObject {
         hoverPreviewFrameless = true
 
         compressionPurpose = .general
+        defaultCompressionFormat = "zip"
+        preserveMacMetadataOnCompress = false
         compressionLevel = 2
         defaultCreateSplitVolumes = false
 
         quickExtractOnDoubleClick = false
+        extractionConflictPolicy = "rename"
         extractionPostAction = "每次均询问"
         autoCloseAfterExtraction = true
         autoExcludeSystemAuxiliary = true

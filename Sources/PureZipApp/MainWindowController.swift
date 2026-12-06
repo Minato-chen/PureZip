@@ -6,6 +6,7 @@ import ArchiveCore
 @MainActor
 public final class MainWindowController: NSObject, NSWindowDelegate {
     public static let shared = MainWindowController()
+    public static let mainWindowIdentifier = NSUserInterfaceItemIdentifier("com.minato.purezip.mainWindow")
 
     public private(set) var window: NSWindow?
     private var session: ArchiveBrowsingSession?
@@ -14,16 +15,35 @@ public final class MainWindowController: NSObject, NSWindowDelegate {
         super.init()
     }
 
+    private func isEligibleMainWindow(_ candidate: NSWindow) -> Bool {
+        if candidate is NSPanel { return false }
+        if candidate.contentView == nil { return false }
+        if candidate.identifier == SettingsWindowController.settingsWindowIdentifier { return false }
+        let className = NSStringFromClass(type(of: candidate))
+        if className.contains("StatusBar") || className.contains("Popover") || className.contains("Menu") {
+            return false
+        }
+        return true
+    }
+
     /// Attaches the SwiftUI-created window instance so it is intercepted and never demolished.
     public func attach(window: NSWindow, session: ArchiveBrowsingSession) {
-        // If an existing primary window is already tracked and alive, reuse it
-        if let existing = self.window, existing != window {
+        guard isEligibleMainWindow(window) else { return }
+
+        if let existing = self.window {
+            if existing === window {
+                if window.identifier != Self.mainWindowIdentifier {
+                    window.identifier = Self.mainWindowIdentifier
+                }
+                return
+            }
             if existing.isVisible {
                 existing.makeKeyAndOrderFront(nil)
             }
             return
         }
 
+        window.identifier = Self.mainWindowIdentifier
         self.window = window
         self.session = session
         window.delegate = self
@@ -36,29 +56,31 @@ public final class MainWindowController: NSObject, NSWindowDelegate {
     /// Presents and focuses the PureZip main window, ensuring it is never dismantled or lost.
     public func show(session: ArchiveBrowsingSession) {
         self.session = session
+        NSApp.unhide(nil)
         NSApp.unhideWithoutActivation()
         NSApp.activate(ignoringOtherApps: true)
 
-        let targetWindow = window ?? NSApp.windows.first(where: { !($0 is NSPanel) && $0.canBecomeMain })
-        if let existing = targetWindow {
+        let existingMain: NSWindow? = {
+            if let win = self.window, isEligibleMainWindow(win) {
+                return win
+            }
+            return NSApp.windows.first(where: { $0.identifier == Self.mainWindowIdentifier && isEligibleMainWindow($0) })
+        }()
+
+        if let existing = existingMain {
             self.window = existing
             session.mainWindow = existing
 
+            if existing.isMiniaturized {
+                existing.deminiaturize(nil)
+            }
             if !existing.isVisible {
                 existing.center()
             }
             session.updateWindowFloatingLevel()
             existing.makeKeyAndOrderFront(nil)
             existing.orderFrontRegardless()
-            return
-        }
-
-        // If a window is currently being created or displayed, do not spawn another
-        if let firstWin = NSApp.windows.first(where: { !($0 is NSPanel) }) {
-            self.window = firstWin
-            session.mainWindow = firstWin
-            firstWin.makeKeyAndOrderFront(nil)
-            firstWin.orderFrontRegardless()
+            DockIconManager.shared.evaluatePolicy()
             return
         }
 
@@ -88,10 +110,11 @@ public final class MainWindowController: NSObject, NSWindowDelegate {
 
         let win = NSWindow(
             contentRect: NSRect(origin: .zero, size: initialSize),
-            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered,
             defer: false
         )
+        win.identifier = Self.mainWindowIdentifier
         win.titleVisibility = .hidden
         win.titlebarAppearsTransparent = true
         win.isMovableByWindowBackground = true
@@ -103,8 +126,11 @@ public final class MainWindowController: NSObject, NSWindowDelegate {
         self.window = win
         session.mainWindow = win
 
+        PureZipPreferences.shared.syncAppearance()
+        session.updateWindowFloatingLevel()
         win.makeKeyAndOrderFront(nil)
         win.orderFrontRegardless()
+        DockIconManager.shared.evaluatePolicy()
     }
 
     public func hide() {
@@ -115,7 +141,13 @@ public final class MainWindowController: NSObject, NSWindowDelegate {
     // MARK: - NSWindowDelegate
 
     public func windowShouldClose(_ sender: NSWindow) -> Bool {
-        // Hide window instead of destroying, keeping state completely intact for instant reopen
+        if let session = self.session, session.currentArchiveURL != nil {
+            guard session.closeArchive() else {
+                // User cancelled closing due to unsaved changes
+                return false
+            }
+        }
+        // Hide window instead of destroying, keeping window instance ready for instant reopen
         sender.orderOut(nil)
         DockIconManager.shared.scheduleEvaluation()
         return false

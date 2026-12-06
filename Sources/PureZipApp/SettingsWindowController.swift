@@ -6,6 +6,7 @@ import ArchiveCore
 @MainActor
 public final class SettingsWindowController: NSObject, NSWindowDelegate {
     public static let shared = SettingsWindowController()
+    public static let settingsWindowIdentifier = NSUserInterfaceItemIdentifier("com.minato.purezip.settingsWindow")
 
     private var window: NSWindow?
 
@@ -14,19 +15,25 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
     }
 
     public func show(session: ArchiveBrowsingSession) {
+        NSApp.unhide(nil)
+        NSApp.activate(ignoringOtherApps: true)
         if let win = window {
+            if win.isMiniaturized {
+                win.deminiaturize(nil)
+            }
             win.makeKeyAndOrderFront(nil)
-            NSApp.activate(ignoringOtherApps: true)
+            win.orderFrontRegardless()
             PureZipPreferences.shared.syncAppearance()
             return
         }
 
         let win = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 720, height: 580),
+            contentRect: NSRect(x: 0, y: 0, width: 660, height: 520),
             styleMask: [.titled, .closable, .miniaturizable],
             backing: .buffered,
             defer: false
         )
+        win.identifier = Self.settingsWindowIdentifier
         win.title = L10n.t("PureZip 设置")
         win.titleVisibility = .visible
         win.titlebarAppearsTransparent = false
@@ -41,7 +48,7 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
         PureZipPreferences.shared.syncAppearance()
 
         win.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        win.orderFrontRegardless()
     }
 
     public func close() {
