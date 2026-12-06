@@ -1,21 +1,17 @@
 import AppKit
 import Foundation
-import CoreText
 import SwiftUI
 import ArchiveCore
 import ArchiveEngines
 import PureZipFinderSupport
 
-/// Contextual action kinds supported by Pure Actions.
+/// Contextual action kinds supported by Quick Actions.
 public enum PureActionKind: String, CaseIterable, Identifiable, Sendable {
     case installApplication = "installApplication"
-    case installFont        = "installFont"
     case installPackage     = "installPackage"
     case openNestedArchive  = "openNestedArchive"
-    case quickLookPreview   = "quickLookPreview"
     case copyToClipboard    = "copyToClipboard"
     case extractSelection   = "extractSelection"
-    case revealInFinder     = "revealInFinder"
 
     public var id: String { rawValue }
 }
@@ -46,133 +42,88 @@ public struct PureActionDescriptor: Identifiable, Sendable {
     }
 }
 
-/// Dynamic contextual action resolver and executor for Pure Actions.
+/// Dynamic contextual action resolver and executor for Quick Actions.
 @MainActor
 public final class PureActionsRouter {
     private static var inFlightPackageLeases: [UUID: ManagedWorkFileLease] = [:]
 
-    public static func isFormatAllowedInPureActions(_ ext: String) -> Bool {
-        guard let tag = pureActionsFormatTag(for: ext) else { return true }
-        return PureZipPreferences.shared.pureActionsAllowedFormats.contains(tag)
-    }
+    private static let copyableImageExtensions: Set<String> = [
+        "png", "jpg", "jpeg", "webp", "gif", "heic", "tiff", "bmp"
+    ]
 
-    private static func pureActionsFormatTag(for ext: String) -> String? {
-        switch ext.lowercased() {
-        case "pdf": return "PDF"
-        case "txt", "text", "log": return "纯文本"
-        case "md", "markdown": return "Markdown"
-        case "rtf": return "RTF"
-        case "csv": return "CSV"
-        case "doc", "docx": return "Word"
-        case "xls", "xlsx": return "Excel"
-        case "ppt", "pptx": return "PowerPoint"
-        case "epub": return "EPUB"
-        case "jpg", "jpeg": return "JPEG"
-        case "png": return "PNG"
-        case "gif": return "GIF"
-        case "webp": return "WebP"
-        case "heif", "heic": return "HEIF / HEIC"
-        case "tiff", "tif": return "TIFF"
-        case "bmp": return "BMP"
-        case "svg": return "SVG"
-        case "mp3": return "MP3"
-        case "m4a", "aac": return "M4A / AAC"
-        case "wav": return "WAV"
-        case "flac": return "FLAC"
-        case "ogg": return "OGG"
-        case "mp4", "m4v": return "MP4 / M4V"
-        case "mov": return "MOV"
-        case "mkv": return "MKV"
-        case "webm": return "WebM"
-        case "avi": return "AVI"
-        case "html", "htm": return "HTML"
-        case "xml": return "XML"
-        case "json": return "JSON"
-        case "yaml", "yml": return "YAML"
-        case "plist": return "Plist"
-        default: return nil
-        }
-    }
+    private static let copyableTextExtensions: Set<String> = [
+        "txt", "md", "json", "swift", "py", "sh", "yaml", "yml",
+        "xml", "html", "css", "js", "ts", "c", "cpp", "h", "log", "csv"
+    ]
 
-    /// Inspects the selected entry and infers the optimal contextual Pure Actions.
+    /// Inspects the selected entry and infers the optimal contextual Quick Actions.
     public static func resolveActions(for entry: ArchiveEntry) -> [PureActionDescriptor] {
         var actions: [PureActionDescriptor] = []
-        let lowerPath = entry.path.lowercased()
+        let lowerPath = entry.path.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         let ext = (entry.name as NSString).pathExtension.lowercased()
 
         // 1. macOS Application Bundle (.app)
-        if lowerPath.contains(".app") || ext == "app" {
+        if ext == "app" || lowerPath.hasSuffix(".app") {
             actions.append(PureActionDescriptor(
                 kind: .installApplication,
-                title: "安装应用",
-                subtitle: "直接安装至 /Applications 目录并就绪",
+                title: L10n.t("安装应用"),
+                subtitle: L10n.t("直接安装至 /Applications 目录并就绪"),
                 systemImage: "arrow.down.app.fill",
                 isPrimary: true
             ))
         }
 
-        // 2. Font Files (.ttf, .otf, .ttc)
-        if ["ttf", "otf", "ttc", "woff", "woff2"].contains(ext) {
-            actions.append(PureActionDescriptor(
-                kind: .installFont,
-                title: "安装字体",
-                subtitle: "安装到系统字体库 (~/Library/Fonts) 并即刻激活",
-                systemImage: "textformat.size",
-                isPrimary: true
-            ))
-        }
-
-        // 3. System Installer Packages (.pkg, .mpkg)
-        if ["pkg", "mpkg"].contains(ext) {
+        // 2. System Installer Packages (.pkg, .mpkg)
+        if ["pkg", "mpkg"].contains(ext) && entry.type != .directory {
             actions.append(PureActionDescriptor(
                 kind: .installPackage,
-                title: "运行安装器",
-                subtitle: "由系统安装器打开此软件包",
+                title: L10n.t("运行安装器"),
+                subtitle: L10n.t("由系统安装器打开此软件包"),
                 systemImage: "shippingbox.fill",
                 isPrimary: true
             ))
         }
 
-        // 4. Nested Archive Container (.zip, .7z, .tar, .tar.gz, .rar, etc.)
+        // 3. Nested Archive Container (.zip, .7z, .tar, .tar.gz, .rar, etc.)
         let dummyURL = URL(fileURLWithPath: "/tmp/\(entry.name)")
         let detected = ArchiveFormatDescriptor.detect(at: dummyURL)
         if detected.format != .unknown && entry.type != .directory {
             actions.append(PureActionDescriptor(
                 kind: .openNestedArchive,
-                title: "继续深入浏览",
-                subtitle: "免解压直接展开嵌套归档",
+                title: L10n.t("继续深入浏览"),
+                subtitle: L10n.t("免解压直接展开嵌套归档"),
                 systemImage: "arrow.down.right.and.arrow.up.left",
                 isPrimary: true
             ))
         }
 
-        // 5. Image & Media Files (.png, .jpg, .svg, .gif, .pdf)
-        if ["png", "jpg", "jpeg", "webp", "gif", "heic", "svg", "pdf"].contains(ext) && isFormatAllowedInPureActions(ext) {
+        // 4. Bitmap Image Files
+        if copyableImageExtensions.contains(ext) && entry.type != .directory {
             actions.append(PureActionDescriptor(
                 kind: .copyToClipboard,
-                title: "拷贝图像数据",
-                subtitle: "提取并将图片放入剪贴板",
+                title: L10n.t("拷贝图片"),
+                subtitle: L10n.t("提取并将图片放入剪贴板"),
                 systemImage: "doc.on.clipboard",
                 isPrimary: false
             ))
         }
 
-        // 6. Text / Code / Document files
-        if ["txt", "md", "json", "swift", "py", "sh", "yaml", "xml", "html", "c", "cpp"].contains(ext) && isFormatAllowedInPureActions(ext) {
+        // 5. Text / Code / Config Files
+        if copyableTextExtensions.contains(ext) && entry.type != .directory {
             actions.append(PureActionDescriptor(
                 kind: .copyToClipboard,
-                title: "拷贝文本内容",
-                subtitle: "提取全文并拷贝到剪贴板",
+                title: L10n.t("拷贝文本内容"),
+                subtitle: L10n.t("提取全文并拷贝到剪贴板"),
                 systemImage: "doc.on.doc",
                 isPrimary: false
             ))
         }
 
-        // Default Universal Actions
+        // Default Universal Action
         actions.append(PureActionDescriptor(
             kind: .extractSelection,
-            title: entry.type == .directory ? "解压此文件夹" : "解压选中项",
-            subtitle: "输出至归档所在同级目录",
+            title: entry.type == .directory ? L10n.t("解压此文件夹") : L10n.t("解压选中项"),
+            subtitle: L10n.t("输出至归档所在同级目录"),
             systemImage: "tray.and.arrow.down",
             isPrimary: actions.isEmpty
         ))
@@ -222,7 +173,12 @@ public final class PureActionsRouter {
             // Extract entries belonging to the .app bundle
             let index = session.entryIndex
             let appEntries = (try? index?.descendants(of: appRootPath)) ?? [entry]
-            try await session.broker.extract(archiveURL, entries: appEntries, to: stageLease.url)
+            try await session.broker.extract(
+                archiveURL,
+                entries: appEntries,
+                to: stageLease.url,
+                password: session.currentArchivePassword
+            )
 
             let extractedAppURL = stageLease.url.appendingPathComponent(appRootPath)
             guard FileManager.default.fileExists(atPath: extractedAppURL.path) else {
@@ -293,39 +249,14 @@ public final class PureActionsRouter {
             NSWorkspace.shared.activateFileViewerSelecting([targetURL])
             return "成功将 \"\(appName)\" 安装至 /Applications！"
 
-        case .installFont:
-            let fontsDir = FileManager.default.homeDirectoryForCurrentUser
-                .appendingPathComponent("Library/Fonts")
-            try FileManager.default.createDirectory(at: fontsDir, withIntermediateDirectories: true)
-
-            let stageLease = try ManagedWorkFileStore.shared.makeStagingLease(prefix: "pureaction_font")
-            defer { stageLease.release() }
-
-            try await session.broker.extract(archiveURL, entries: [entry], to: stageLease.url)
-            let extractedFontURL = stageLease.url.appendingPathComponent(entry.path)
-            guard FileManager.default.fileExists(atPath: extractedFontURL.path) else {
-                throw ArchiveEngineError.io("未能提取字体文件: \(entry.name)")
-            }
-
-            let destinationURL = fontsDir.appendingPathComponent(entry.name)
-            if FileManager.default.fileExists(atPath: destinationURL.path) {
-                try? FileManager.default.removeItem(at: destinationURL)
-            }
-            try FileManager.default.copyItem(at: extractedFontURL, to: destinationURL)
-
-            // Register dynamically via CoreText
-            var errorRef: Unmanaged<CFError>?
-            let success = CTFontManagerRegisterFontsForURL(destinationURL as CFURL, .process, &errorRef)
-            if success {
-                return "已成功安装并即时激活字体 \"\(entry.name)\"！"
-            } else {
-                let errDesc = errorRef?.takeRetainedValue().localizedDescription ?? "未知错误"
-                return "字体已复制至 ~/Library/Fonts，激活提示: \(errDesc)"
-            }
-
         case .installPackage:
             let stageLease = try ManagedWorkFileStore.shared.makeStagingLease(prefix: "pureaction_pkg")
-            try await session.broker.extract(archiveURL, entries: [entry], to: stageLease.url)
+            try await session.broker.extract(
+                archiveURL,
+                entries: [entry],
+                to: stageLease.url,
+                password: session.currentArchivePassword
+            )
             let pkgURL = stageLease.url.appendingPathComponent(entry.path)
             guard FileManager.default.fileExists(atPath: pkgURL.path) else {
                 throw ArchiveEngineError.io("未能提取安装包: \(entry.name)")
@@ -343,39 +274,28 @@ public final class PureActionsRouter {
             return "已展开嵌套归档 \"\(entry.name)\""
 
         case .copyToClipboard:
-            let stageLease = try ManagedWorkFileStore.shared.makeStagingLease(prefix: "pureaction_copy")
-            defer { stageLease.release() }
-            try await session.broker.extract(archiveURL, entries: [entry], to: stageLease.url)
-            let fileURL = stageLease.url.appendingPathComponent(entry.path)
+            let fileURL = try await session.resolvePreviewFileURL(for: entry)
             guard let data = try? Data(contentsOf: fileURL) else {
                 throw ArchiveEngineError.io("未能读取条目内容")
             }
 
+            let ext = (entry.name as NSString).pathExtension.lowercased()
             let pb = NSPasteboard.general
             pb.clearContents()
-            if let image = NSImage(data: data) {
+            if copyableImageExtensions.contains(ext), let image = NSImage(data: data) {
                 pb.writeObjects([image])
-                return "已将图像 \"\(entry.name)\" 拷贝至剪贴板"
+                return "已将图片 \"\(entry.name)\" 拷贝至剪贴板"
             } else if let text = String(data: data, encoding: .utf8) {
                 pb.setString(text, forType: .string)
                 return "已将文本内容拷贝至剪贴板 (\(text.count) 字)"
             } else {
-                pb.setData(data, forType: .fileURL)
-                return "已将文件数据写入剪贴板"
+                throw ArchiveEngineError.io("未能以图片或文本格式拷贝 \"\(entry.name)\"")
             }
 
         case .extractSelection:
             let destination = archiveURL.deletingLastPathComponent()
             await session.extractArchive(entries: [entry], to: destination)
             return "已将 \"\(entry.name)\" 解压至 \(destination.lastPathComponent)"
-
-        case .revealInFinder:
-            NSWorkspace.shared.activateFileViewerSelecting([archiveURL])
-            return "已在访达中定位归档文件"
-
-        case .quickLookPreview:
-            await session.loadEntryPreview(for: entry)
-            return "已加载预览"
         }
     }
 }

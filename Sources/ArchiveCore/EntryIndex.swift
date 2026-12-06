@@ -163,6 +163,24 @@ internal enum ArchiveEntryBinaryCoder {
     }
 }
 
+public enum EntrySortField: String, CaseIterable, Codable, Sendable, Hashable {
+    case name
+    case size
+    case modifiedDate
+}
+
+public struct EntrySortOrder: Codable, Sendable, Hashable {
+    public var field: EntrySortField
+    public var ascending: Bool
+
+    public init(field: EntrySortField = .name, ascending: Bool = true) {
+        self.field = field
+        self.ascending = ascending
+    }
+
+    public static let defaultNameAscending = EntrySortOrder(field: .name, ascending: true)
+}
+
 public enum EntryIndexError: Error, LocalizedError, Sendable {
     case sqliteFailure(code: Int32, message: String)
     case closed
@@ -247,6 +265,8 @@ public final class EntryIndex: @unchecked Sendable {
             is_auxiliary INTEGER NOT NULL,
             is_disk_image_background INTEGER NOT NULL,
             is_dmg_applications_shortcut INTEGER NOT NULL,
+            uncompressed_size INTEGER NOT NULL DEFAULT 0,
+            modified_at REAL NOT NULL DEFAULT 0,
             payload BLOB NOT NULL
         );
         """)
@@ -260,9 +280,17 @@ public final class EntryIndex: @unchecked Sendable {
             is_auxiliary INTEGER NOT NULL,
             is_disk_image_background INTEGER NOT NULL,
             is_dmg_applications_shortcut INTEGER NOT NULL,
+            uncompressed_size INTEGER NOT NULL DEFAULT 0,
+            modified_at REAL NOT NULL DEFAULT 0,
             payload BLOB NOT NULL
         );
         """)
+        // Ensure existing databases opened from disk gain sort columns cleanly
+        try? executeSQL("ALTER TABLE entries ADD COLUMN uncompressed_size INTEGER NOT NULL DEFAULT 0;")
+        try? executeSQL("ALTER TABLE entries ADD COLUMN modified_at REAL NOT NULL DEFAULT 0;")
+        try? executeSQL("ALTER TABLE directory_nodes ADD COLUMN uncompressed_size INTEGER NOT NULL DEFAULT 0;")
+        try? executeSQL("ALTER TABLE directory_nodes ADD COLUMN modified_at REAL NOT NULL DEFAULT 0;")
+
         try executeSQL("CREATE INDEX IF NOT EXISTS idx_entries_path ON entries(path COLLATE NOCASE);")
         try executeSQL("CREATE INDEX IF NOT EXISTS idx_entries_path_exact ON entries(path COLLATE BINARY);")
         try executeSQL("CREATE INDEX IF NOT EXISTS idx_directory_nodes_parent_exact ON directory_nodes(parent_path COLLATE BINARY, is_directory DESC, sort_name COLLATE NOCASE);")
@@ -393,15 +421,18 @@ public final class EntryIndex: @unchecked Sendable {
 
         try executeSQL("BEGIN IMMEDIATE TRANSACTION;")
         do {
-            let entrySQL = "INSERT OR REPLACE INTO entries(id,path,is_auxiliary,is_disk_image_background,is_dmg_applications_shortcut,payload) VALUES(?,?,?,?,?,?);"
+            let entrySQL = "INSERT OR REPLACE INTO entries(id,path,is_auxiliary,is_disk_image_background,is_dmg_applications_shortcut,uncompressed_size,modified_at,payload) VALUES(?,?,?,?,?,?,?,?);"
             let nodeSQL = """
             INSERT INTO directory_nodes(
                 canonical_path,parent_path,sort_name,is_directory,is_virtual,
-                is_auxiliary,is_disk_image_background,is_dmg_applications_shortcut,payload
-            ) VALUES(?,?,?,?,?,?,?,?,?)
+                is_auxiliary,is_disk_image_background,is_dmg_applications_shortcut,
+                uncompressed_size,modified_at,payload
+            ) VALUES(?,?,?,?,?,?,?,?,?,?,?)
             ON CONFLICT(canonical_path) DO UPDATE SET
                 is_directory = CASE WHEN excluded.is_directory = 1 THEN 1 ELSE directory_nodes.is_directory END,
                 is_virtual = CASE WHEN excluded.is_virtual = 0 THEN 0 ELSE directory_nodes.is_virtual END,
+                uncompressed_size = CASE WHEN excluded.is_virtual = 0 THEN excluded.uncompressed_size ELSE directory_nodes.uncompressed_size END,
+                modified_at = CASE WHEN excluded.is_virtual = 0 THEN excluded.modified_at ELSE directory_nodes.modified_at END,
                 payload = CASE WHEN excluded.is_virtual = 0 THEN excluded.payload ELSE directory_nodes.payload END;
             """
 
@@ -427,6 +458,8 @@ public final class EntryIndex: @unchecked Sendable {
                 let auxInt: Int32 = entry.isAuxiliary ? 1 : 0
                 let bgInt: Int32 = entry.isDiskImageBackground ? 1 : 0
                 let dmgShortInt: Int32 = entry.isDMGApplicationsShortcut ? 1 : 0
+                let sizeVal: Int64 = entry.uncompressedSize
+                let modVal: Double = entry.modifiedAt?.timeIntervalSince1970 ?? 0
 
                 // 1. Insert into `entries`
                 sqlite3_reset(entryStmt)
@@ -436,7 +469,9 @@ public final class EntryIndex: @unchecked Sendable {
                 sqlite3_bind_int(entryStmt, 3, auxInt)
                 sqlite3_bind_int(entryStmt, 4, bgInt)
                 sqlite3_bind_int(entryStmt, 5, dmgShortInt)
-                bindBlob(entryStmt, index: 6, data: payloadData)
+                sqlite3_bind_int64(entryStmt, 6, sizeVal)
+                sqlite3_bind_double(entryStmt, 7, modVal)
+                bindBlob(entryStmt, index: 8, data: payloadData)
                 guard sqlite3_step(entryStmt) == SQLITE_DONE else {
                     throw currentError(db)
                 }
@@ -466,7 +501,9 @@ public final class EntryIndex: @unchecked Sendable {
                             sqlite3_bind_int(nodeStmt, 6, virtualEntry.isAuxiliary ? 1 : 0)
                             sqlite3_bind_int(nodeStmt, 7, virtualEntry.isDiskImageBackground ? 1 : 0)
                             sqlite3_bind_int(nodeStmt, 8, 0)
-                            bindBlob(nodeStmt, index: 9, data: virtualPayload)
+                            sqlite3_bind_int64(nodeStmt, 9, 0)
+                            sqlite3_bind_double(nodeStmt, 10, 0)
+                            bindBlob(nodeStmt, index: 11, data: virtualPayload)
                             guard sqlite3_step(nodeStmt) == SQLITE_DONE else {
                                 throw currentError(db)
                             }
@@ -490,7 +527,9 @@ public final class EntryIndex: @unchecked Sendable {
                 sqlite3_bind_int(nodeStmt, 6, auxInt)
                 sqlite3_bind_int(nodeStmt, 7, bgInt)
                 sqlite3_bind_int(nodeStmt, 8, dmgShortInt)
-                bindBlob(nodeStmt, index: 9, data: payloadData)
+                sqlite3_bind_int64(nodeStmt, 9, sizeVal)
+                sqlite3_bind_double(nodeStmt, 10, modVal)
+                bindBlob(nodeStmt, index: 11, data: payloadData)
                 guard sqlite3_step(nodeStmt) == SQLITE_DONE else {
                     throw currentError(db)
                 }
@@ -509,11 +548,23 @@ public final class EntryIndex: @unchecked Sendable {
         limit: Int = 1000,
         includeAuxiliary: Bool = false,
         includeDiskImageBackground: Bool = false,
-        includeDMGApplicationsShortcut: Bool = false
+        includeDMGApplicationsShortcut: Bool = false,
+        sortOrder: EntrySortOrder = .defaultNameAscending
     ) throws -> [ArchiveEntry] {
         lock.lock()
         defer { lock.unlock() }
         guard let db = database else { throw EntryIndexError.closed }
+
+        let dir = sortOrder.ascending ? "ASC" : "DESC"
+        let orderClause: String
+        switch sortOrder.field {
+        case .name:
+            orderClause = "is_directory DESC, sort_name COLLATE NOCASE \(dir)"
+        case .size:
+            orderClause = "is_directory DESC, uncompressed_size \(dir), sort_name COLLATE NOCASE ASC"
+        case .modifiedDate:
+            orderClause = "is_directory DESC, modified_at \(dir), sort_name COLLATE NOCASE ASC"
+        }
 
         let canonicalParent = ArchiveBrowserProjection.canonicalDirectoryPath(directoryPath)
         let sql = """
@@ -522,7 +573,7 @@ public final class EntryIndex: @unchecked Sendable {
           AND (? OR is_auxiliary = 0)
           AND (? OR is_disk_image_background = 0)
           AND (? OR is_dmg_applications_shortcut = 0)
-        ORDER BY is_directory DESC, sort_name COLLATE NOCASE
+        ORDER BY \(orderClause)
         LIMIT ? OFFSET ?;
         """
         var stmt: OpaquePointer?
@@ -615,11 +666,23 @@ public final class EntryIndex: @unchecked Sendable {
         limit: Int = 500,
         includeAuxiliary: Bool = false,
         includeDiskImageBackground: Bool = false,
-        includeDMGApplicationsShortcut: Bool = false
+        includeDMGApplicationsShortcut: Bool = false,
+        sortOrder: EntrySortOrder = .defaultNameAscending
     ) throws -> [ArchiveEntry] {
         lock.lock()
         defer { lock.unlock() }
         guard let db = database else { throw EntryIndexError.closed }
+
+        let dir = sortOrder.ascending ? "ASC" : "DESC"
+        let orderClause: String
+        switch sortOrder.field {
+        case .name:
+            orderClause = "path COLLATE NOCASE \(dir)"
+        case .size:
+            orderClause = "uncompressed_size \(dir), path COLLATE NOCASE ASC"
+        case .modifiedDate:
+            orderClause = "modified_at \(dir), path COLLATE NOCASE ASC"
+        }
 
         let trimmed = search.trimmingCharacters(in: .whitespacesAndNewlines)
         let sql = """
@@ -628,7 +691,7 @@ public final class EntryIndex: @unchecked Sendable {
           AND (? OR is_auxiliary = 0)
           AND (? OR is_disk_image_background = 0)
           AND (? OR is_dmg_applications_shortcut = 0)
-        ORDER BY path COLLATE NOCASE
+        ORDER BY \(orderClause)
         LIMIT ? OFFSET ?;
         """
         var stmt: OpaquePointer?

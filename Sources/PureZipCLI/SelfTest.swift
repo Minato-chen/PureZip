@@ -203,7 +203,7 @@ enum CLISelfTestRunner {
 
         var rejectedUnsafe = false
         do {
-            _ = try ZIPEngine.validatedDestinationURL(for: "../escape.txt", inside: extractDir)
+            _ = try SevenZipEngine.validatedDestinationURL(for: "../escape.txt", inside: extractDir)
         } catch {
             rejectedUnsafe = true
         }

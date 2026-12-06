@@ -50,6 +50,12 @@ public final class PureZipApplicationDelegate: NSObject, NSApplicationDelegate {
             }
 
             switch event.keyCode {
+            case 0: // 'A' key
+                if event.modifierFlags.contains(.command),
+                   self.session.currentArchiveURL != nil {
+                    self.session.selectAllDisplayedEntries()
+                    return nil
+                }
             case 49: // Spacebar
                 self.session.toggleQuickLookForSelected()
                 return nil
@@ -59,7 +65,7 @@ public final class PureZipApplicationDelegate: NSObject, NSApplicationDelegate {
                     if self.session.navigateUp() {
                         return nil
                     }
-                } else if self.session.navigateSelection(.up) {
+                } else if self.session.navigateSelection(.up, extendSelection: event.modifierFlags.contains(.shift)) {
                     return nil
                 }
             case 125: // Down Arrow
@@ -68,15 +74,15 @@ public final class PureZipApplicationDelegate: NSObject, NSApplicationDelegate {
                     if self.session.activateSelectedEntry() {
                         return nil
                     }
-                } else if self.session.navigateSelection(.down) {
+                } else if self.session.navigateSelection(.down, extendSelection: event.modifierFlags.contains(.shift)) {
                     return nil
                 }
             case 123: // Left Arrow
-                if self.session.navigateSelection(.left) {
+                if self.session.navigateSelection(.left, extendSelection: event.modifierFlags.contains(.shift)) {
                     return nil
                 }
             case 124: // Right Arrow
-                if self.session.navigateSelection(.right) {
+                if self.session.navigateSelection(.right, extendSelection: event.modifierFlags.contains(.shift)) {
                     return nil
                 }
             case 36, 76: // Return / Enter (Main & Numpad)
@@ -84,7 +90,12 @@ public final class PureZipApplicationDelegate: NSObject, NSApplicationDelegate {
                     return nil
                 }
             case 51: // Backspace / Delete
-                if self.session.navigateUp() {
+                if event.modifierFlags.contains(.command) {
+                    if !self.session.selectedEntries.isEmpty {
+                        self.session.stageDeleteSelected()
+                        return nil
+                    }
+                } else if self.session.navigateUp() {
                     return nil
                 }
             default:
@@ -343,7 +354,7 @@ struct PureZipAppScene: App {
                 }
                 .keyboardShortcut("d", modifiers: [.command, .shift])
 
-                Button("切换 Pure Desk / Pure Capsule") {
+                Button(L10n.t("切换完整工作区 / 迷你工作区")) {
                     appDelegate.session.toggleWindowMode()
                 }
                 .keyboardShortcut("m", modifiers: [.command, .shift])

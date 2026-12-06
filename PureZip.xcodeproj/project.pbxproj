@@ -15,8 +15,9 @@
 		10A6804FD41677FF2B8C6D87 /* PureZipQuickLookMain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DA2FAA0A87441AFC1D21980 /* PureZipQuickLookMain.swift */; };
 		1245ADD1B7387D49908F4475 /* InspectorMediaPlayers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93B4A5D19D2D18A9522EBB91 /* InspectorMediaPlayers.swift */; };
 		14EC96F45C74BF1AC127B495 /* ArchiveHoverPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E1AE878CF66C8DBC998FD71 /* ArchiveHoverPreview.swift */; };
-		183F2F20653B77AEB0752466 /* ArchiveEngines.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 553BCE2EF923D95948D78318 /* ArchiveEngines.framework */; };
 		21EE2A81199A5D45023F9B72 /* ArchiveEngines.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 553BCE2EF923D95948D78318 /* ArchiveEngines.framework */; };
+		26B8A2B03E236BC1F2706A52 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C37780C15C88986A5890CBE2 /* SettingsView.swift */; };
+		28D52606194245AAD38829C7 /* DiskImageIconCanvasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5911987BB3C265002915B6F8 /* DiskImageIconCanvasView.swift */; };
 		299E179383E88E503337E48C /* ArchiveEntryRenameSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8D107351CB5754394BD89D0 /* ArchiveEntryRenameSheet.swift */; };
 		2B9CEA46AA136E2A54B15D21 /* MainWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C67FD0DEFB51D1852020EE3C /* MainWindowController.swift */; };
 		2C25F126E0ABE6B6FE23237A /* ArchiveEngines.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 553BCE2EF923D95948D78318 /* ArchiveEngines.framework */; };
@@ -24,22 +25,19 @@
 		3A1C80EFC30665A0B631766E /* DeskViewModes.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCEBC952D94C5F07E09AF9FA /* DeskViewModes.swift */; };
 		4213DAE98C738A371D4A8C93 /* ArchiveCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0071604743ED43BD1E7E9C0B /* ArchiveCore.framework */; };
 		4257EB4648BB2C921EBCF53D /* MediaPreviewExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29753B89ECE1AC8894CC82B7 /* MediaPreviewExtractor.swift */; };
-		434B882EF45CDA35E8E6945E /* WorkerProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 087030CC28D1C5F6C6067650 /* WorkerProtocol.swift */; };
+		455CF43EF636D9FFDDC88BE4 /* QuickActionProgressHUD.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F321AA8C8CC3A7D6B233051 /* QuickActionProgressHUD.swift */; };
+		462C0E6DC380C722A4D6767F /* ImagePreviewHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1039E27214138AB965811A0 /* ImagePreviewHelper.swift */; };
 		46A9DAB5D91D80A20F7A34E6 /* ArchiveCreationPurpose.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C7FB4113DC60AC3851BD8C6 /* ArchiveCreationPurpose.swift */; };
 		46FF589D7B45ADD12653D1B1 /* PureZipFinderSupport.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A951EC2F338A5867BA943ECB /* PureZipFinderSupport.framework */; };
 		4799CB1290C26742C7B8E043 /* EntryIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 803D9E75AE682A9931BD8ECE /* EntryIndex.swift */; };
 		47C734945BFCFD4881B5ED68 /* PureActionsRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2BFB9BAD942B31B16128051 /* PureActionsRouter.swift */; };
 		4AD4BDBAD88D3A2060B52ABE /* PureZipPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9BE1ADBFFA31E347D735787 /* PureZipPreferences.swift */; };
-		B1C2D3E4F5A60123456789BB /* ImagePreviewHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60123456789AA /* ImagePreviewHelper.swift */; };
-		B1C2D3E4F5A60123456789DD /* QuickActionProgressHUD.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60123456789CC /* QuickActionProgressHUD.swift */; };
-		B1C2D3E4F5A60123456789FF /* FinderSyncExtensionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60123456789EE /* FinderSyncExtensionManager.swift */; };
 		4B70BE65BCD1F8A79557BE6E /* ArchiveVolumeFamily.swift in Sources */ = {isa = PBXBuildFile; fileRef = E330FFB73629546DD3559943 /* ArchiveVolumeFamily.swift */; };
 		50B3FFA236FCA442E2AB0B8C /* Quartz.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AEC559752405E9C1238D27A2 /* Quartz.framework */; };
 		52272B249AB7F9A98320D23C /* ArchiveEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77E45B5D3B0F7C95B05793B3 /* ArchiveEngine.swift */; };
 		5CF8A586224CFAE9850F6095 /* ArchiveEngineBroker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FDAD452A2106403D5D567B3 /* ArchiveEngineBroker.swift */; };
 		6335B703975ECA8DBB78A0E1 /* ArchiveDragExportManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1688A1194AEB956798B15194 /* ArchiveDragExportManager.swift */; };
 		6CBA016E8D25F579E558A4AA /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D79EDC9F38F229EB93C47774 /* SettingsWindowController.swift */; };
-		6D9052BE49E07D77C96C99EC /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33AA555E817B0B5BAFC247E0 /* SettingsView.swift */; };
 		6DE1CF01A9577761DB519EB6 /* ArchiveCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0071604743ED43BD1E7E9C0B /* ArchiveCore.framework */; };
 		71737B1A88ECA4D8953FCF6A /* OtherEngines.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7233CAF84386CC1E3043A5B2 /* OtherEngines.swift */; };
 		7178F66A4CAEC21A97CDC621 /* ManagedTemporaryArtifactRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07B24A738203F0FED6836F44 /* ManagedTemporaryArtifactRegistry.swift */; };
@@ -49,9 +47,7 @@
 		7920A27B2FFAB7A7D41B1285 /* QuickLookPreviewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94EA6F8AFCAAC9936C021429 /* QuickLookPreviewController.swift */; };
 		7F4BC93039368804D92A67F1 /* ArchiveCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0071604743ED43BD1E7E9C0B /* ArchiveCore.framework */; };
 		802E9AD4B8AEE4DFBD81EEFC /* ArchiveCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0071604743ED43BD1E7E9C0B /* ArchiveCore.framework */; };
-		8263EDEEE6A027C03035E41F /* PureZipAppViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA3E9EE97FE2F434C84C8848 /* PureZipAppViews.swift */; };
 		847D08ED0685A207D79D59C8 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = 5132E511D4044D26D54E4B4A /* AppIcon.icns */; };
-		847D08ED0685A207D79D59C9 /* 7zz in Resources */ = {isa = PBXBuildFile; fileRef = 56B7806B4EF8947409C6B65D /* 7zz */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		85BB9390385B29AF53F807F4 /* PureZipUpdateManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98C3173DBB065C6BC09DEA49 /* PureZipUpdateManager.swift */; };
 		866AE8E7A3E285065F728766 /* ArchivePreviewSeedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5548090618BB880718884386 /* ArchivePreviewSeedStore.swift */; };
 		87A266E3C9CBE9832B0B9ED5 /* BSDTarEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5400C4630678869B3A64D186 /* BSDTarEngine.swift */; };
@@ -60,34 +56,38 @@
 		92FE0E959C2C917F4CDA3E4C /* ArchiveEngines.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 553BCE2EF923D95948D78318 /* ArchiveEngines.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		95B0C5DDAF57E6EBC0DFB9CA /* PureZipQuickLook.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E25BD7F1ED84A3C232D788DA /* PureZipQuickLook.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		9CC7C589CBF2A9684AD988B5 /* purezip-cli in Resources */ = {isa = PBXBuildFile; fileRef = A64CC8EF67F68664AA72F015 /* purezip-cli */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		A611FC7D8E02B80B690E7FFF /* PureZipArchiveService.xpc in CopyFiles */ = {isa = PBXBuildFile; fileRef = 560C5C95DCC1D7F78564FA93 /* PureZipArchiveService.xpc */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		A7DF699E2278F828EDAA3293 /* PureZipArchiveServiceMain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E77F72B3CCD485964310CEA /* PureZipArchiveServiceMain.swift */; };
 		AD52422F0FD18151B02E307F /* AppKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D991DB6957CD17DE0F7A75DA /* AppKit.framework */; };
+		B04CAB4B0387E8712CFF30F6 /* SettingsComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B844FBFB2E650FC6BCE4DE72 /* SettingsComponents.swift */; };
 		B605AAC9AAF6394D623CDFFB /* ArchiveCreationDialogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 253AB72BD8F9D4A8FBAF2219 /* ArchiveCreationDialogView.swift */; };
 		B659C7120C4028D6B66639AE /* ArchiveCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0071604743ED43BD1E7E9C0B /* ArchiveCore.framework */; };
 		B69B298DA4B3921E6CB49FB3 /* SmartCompressionClassifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A02641765BB0673950A0490 /* SmartCompressionClassifier.swift */; };
+		B8A88A2954D7B553841D1CC4 /* FinderSyncExtensionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36644A5F49633F30AAC13EE9 /* FinderSyncExtensionManager.swift */; };
 		C09F710FE0CFE574AE931E9F /* PureZipCLIMain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71CC1BD7D94B401632A1168F /* PureZipCLIMain.swift */; };
 		C2DA9862283A6D65D93488C5 /* ArchiveModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = D525DD727B7D5C18B735B33B /* ArchiveModels.swift */; };
+		C4DC32884728A01D05841F15 /* RootApplicationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 930E5334C4B49BFFB7C7C0BF /* RootApplicationView.swift */; };
 		C79CA76F1B1B782751C3E9F8 /* ArchivePasswordPromptView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 816303A0C79E23C0B913541A /* ArchivePasswordPromptView.swift */; };
+		C7B3379ED4A40E10CFC3A4A5 /* DockIconManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 056A82693D75DF3629BAA14A /* DockIconManager.swift */; };
+		CCEAB59647C4F6CD97E2450A /* SettingsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F978336836DD7A7F5EACDFF9 /* SettingsViewModel.swift */; };
 		D51D7B22759AD1F23E78810C /* ArchiveEngines.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 553BCE2EF923D95948D78318 /* ArchiveEngines.framework */; };
 		D6B65078745F1D9DAECCC943 /* ArchiveBrowsingSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20F739603314BF789D4C33DE /* ArchiveBrowsingSession.swift */; };
 		DAC21431B60C21B76060F577 /* PureZipAppMain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74DE0E61E0CA198AF10EAEC7 /* PureZipAppMain.swift */; };
 		DBA01BA1D85C81A33E04F91B /* BatchExtractionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2947BA5309961B4F11417AAF /* BatchExtractionManager.swift */; };
 		DC7EF9541E04D30897432A1C /* PureZipLocalization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EDEB2540A4ED363B85864B2 /* PureZipLocalization.swift */; };
 		DEC74C4DD5CF83BAA0A0FF2C /* PureZipFinderSupport.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A951EC2F338A5867BA943ECB /* PureZipFinderSupport.framework */; };
-		DF90398B9448247D509BBD43 /* ArchiveCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0071604743ED43BD1E7E9C0B /* ArchiveCore.framework */; };
+		E25C95A8E6CA408708AC8ED6 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B6976120721426587FAC5F6 /* WelcomeView.swift */; };
 		E2BDCDDAB66F3ACB0A7C9B75 /* PureZipIcons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 964B55765067BBA3F4E24D5D /* PureZipIcons.swift */; };
 		E547BC2D60C4AB3AB96DFC35 /* 7z-License.txt in Resources */ = {isa = PBXBuildFile; fileRef = 2B98623F16E74D8800A77B25 /* 7z-License.txt */; };
+		E8C4827662E1BF63987A5EF7 /* CompleteDeskView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3389D3456D90EAC7301BA43 /* CompleteDeskView.swift */; };
 		EAC240D341D51A79912DFDD8 /* SevenZipEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8991FE2CA9C652FC85872BF3 /* SevenZipEngine.swift */; };
 		EAFCF5F83C7176DB09EDD9DA /* LegacyCJKFilenameDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 771477339B4F2A92F9A9682E /* LegacyCJKFilenameDecoder.swift */; };
 		EB977343A4074B7976066E10 /* ArchiveCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 0071604743ED43BD1E7E9C0B /* ArchiveCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		EBD9A28FC2484EDED451B2D0 /* SelfTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E439A59B624C4B2A5141DB5 /* SelfTest.swift */; };
 		ED47D2D75BF5566868C9B961 /* QuickLookUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1A6023D0B68AE3E0D182434A /* QuickLookUI.framework */; };
-		F21299419CBB2C925E984D4C /* ZIPEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F783248DD23708CB65D9F709 /* ZIPEngine.swift */; };
 		F24DCE15528FE20FA2FE5C7F /* PureZipFinderSync.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E1B1E74FD844615F5A137111 /* PureZipFinderSync.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		F5307BADA0D5275598580642 /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 3BBD1B2CAAEF40B7CA54F445 /* libsqlite3.tbd */; };
+		F68353CB77329CB7A9F7A5D8 /* MenuBarShelfView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9BCDDC0AE4F21A6742578CD /* MenuBarShelfView.swift */; };
+		FA04AEECAE1CB863E8CDB4B3 /* CapsuleArchiveWindowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A61154FC30897FCDCAAACFFA /* CapsuleArchiveWindowView.swift */; };
 		FBC8F2914783B32D37D7AB0F /* PureZipFinderSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BA0B2C004F6C328A562A8A8 /* PureZipFinderSupport.swift */; };
-		D476E42EE0089FE803C6E153 /* DockIconManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 413DBF24C44CA8EBE7AEB96A /* DockIconManager.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -146,27 +146,6 @@
 			proxyType = 1;
 			remoteGlobalIDString = EDB189B17E6AB24EEFB09314;
 			remoteInfo = PureZipFinderSupport;
-		};
-		8424904F9425F1C0E779C7CC /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 9102298EC1DCF68A403A47FF /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = B310E43EEBEB0905E82C0A74;
-			remoteInfo = PureZipArchiveService;
-		};
-		8CA773A55C3269491B269BB2 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 9102298EC1DCF68A403A47FF /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 6B425E7D39ABE9A5F46A2338;
-			remoteInfo = ArchiveCore;
-		};
-		8ECBD09028BE4CEAE9069419 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 9102298EC1DCF68A403A47FF /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 2D03CCE9197BA8CE541E2B8B;
-			remoteInfo = ArchiveEngines;
 		};
 		9D5BF22A3E8D58B322E886B1 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -245,27 +224,18 @@
 			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		C96E1D59265B84A1405FA315 /* CopyFiles */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "$(CONTENTS_FOLDER_PATH)/XPCServices";
-			dstSubfolderSpec = 16;
-			files = (
-				A611FC7D8E02B80B690E7FFF /* PureZipArchiveService.xpc in CopyFiles */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		0071604743ED43BD1E7E9C0B /* ArchiveCore.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = ArchiveCore.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		056A82693D75DF3629BAA14A /* DockIconManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockIconManager.swift; sourceTree = "<group>"; };
 		07B24A738203F0FED6836F44 /* ManagedTemporaryArtifactRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManagedTemporaryArtifactRegistry.swift; sourceTree = "<group>"; };
-		087030CC28D1C5F6C6067650 /* WorkerProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkerProtocol.swift; sourceTree = "<group>"; };
 		0A4FC5305BD3A462462A8EB6 /* model-viewer.min.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "model-viewer.min.js"; sourceTree = "<group>"; };
 		0E10B4172708E924A8A16940 /* PureZipFinderSyncMain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PureZipFinderSyncMain.swift; sourceTree = "<group>"; };
 		0E439A59B624C4B2A5141DB5 /* SelfTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelfTest.swift; sourceTree = "<group>"; };
 		1688A1194AEB956798B15194 /* ArchiveDragExportManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveDragExportManager.swift; sourceTree = "<group>"; };
 		1A6023D0B68AE3E0D182434A /* QuickLookUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = QuickLookUI.framework; sourceTree = "<group>"; };
+		1F321AA8C8CC3A7D6B233051 /* QuickActionProgressHUD.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickActionProgressHUD.swift; sourceTree = "<group>"; };
 		1FDAD452A2106403D5D567B3 /* ArchiveEngineBroker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveEngineBroker.swift; sourceTree = "<group>"; };
 		20F739603314BF789D4C33DE /* ArchiveBrowsingSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveBrowsingSession.swift; sourceTree = "<group>"; };
 		253AB72BD8F9D4A8FBAF2219 /* ArchiveCreationDialogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveCreationDialogView.swift; sourceTree = "<group>"; };
@@ -274,37 +244,41 @@
 		2A02641765BB0673950A0490 /* SmartCompressionClassifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartCompressionClassifier.swift; sourceTree = "<group>"; };
 		2B98623F16E74D8800A77B25 /* 7z-License.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "7z-License.txt"; sourceTree = "<group>"; };
 		2BA0B2C004F6C328A562A8A8 /* PureZipFinderSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PureZipFinderSupport.swift; sourceTree = "<group>"; };
-		33AA555E817B0B5BAFC247E0 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		36644A5F49633F30AAC13EE9 /* FinderSyncExtensionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderSyncExtensionManager.swift; sourceTree = "<group>"; };
 		3BBD1B2CAAEF40B7CA54F445 /* libsqlite3.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
 		4E1AE878CF66C8DBC998FD71 /* ArchiveHoverPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveHoverPreview.swift; sourceTree = "<group>"; };
 		5132E511D4044D26D54E4B4A /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
 		5400C4630678869B3A64D186 /* BSDTarEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BSDTarEngine.swift; sourceTree = "<group>"; };
 		553BCE2EF923D95948D78318 /* ArchiveEngines.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = ArchiveEngines.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		5548090618BB880718884386 /* ArchivePreviewSeedStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchivePreviewSeedStore.swift; sourceTree = "<group>"; };
-		560C5C95DCC1D7F78564FA93 /* PureZipArchiveService.xpc */ = {isa = PBXFileReference; explicitFileType = "wrapper.xpc-service"; includeInIndex = 0; path = PureZipArchiveService.xpc; sourceTree = BUILT_PRODUCTS_DIR; };
-		56B7806B4EF8947409C6B65D /* 7zz */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.executable"; path = 7zz; sourceTree = "<group>"; };
+		56B7806B4EF8947409C6B65D /* 7zz */ = {isa = PBXFileReference; path = 7zz; sourceTree = "<group>"; };
+		5911987BB3C265002915B6F8 /* DiskImageIconCanvasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiskImageIconCanvasView.swift; sourceTree = "<group>"; };
 		5DA2FAA0A87441AFC1D21980 /* PureZipQuickLookMain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PureZipQuickLookMain.swift; sourceTree = "<group>"; };
 		5EDEB2540A4ED363B85864B2 /* PureZipLocalization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PureZipLocalization.swift; sourceTree = "<group>"; };
-		6E77F72B3CCD485964310CEA /* PureZipArchiveServiceMain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PureZipArchiveServiceMain.swift; sourceTree = "<group>"; };
 		71CC1BD7D94B401632A1168F /* PureZipCLIMain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PureZipCLIMain.swift; sourceTree = "<group>"; };
 		7233CAF84386CC1E3043A5B2 /* OtherEngines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OtherEngines.swift; sourceTree = "<group>"; };
 		74DE0E61E0CA198AF10EAEC7 /* PureZipAppMain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PureZipAppMain.swift; sourceTree = "<group>"; };
 		771477339B4F2A92F9A9682E /* LegacyCJKFilenameDecoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegacyCJKFilenameDecoder.swift; sourceTree = "<group>"; };
 		77E45B5D3B0F7C95B05793B3 /* ArchiveEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveEngine.swift; sourceTree = "<group>"; };
+		7B6976120721426587FAC5F6 /* WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeView.swift; sourceTree = "<group>"; };
 		7C7FB4113DC60AC3851BD8C6 /* ArchiveCreationPurpose.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveCreationPurpose.swift; sourceTree = "<group>"; };
 		803D9E75AE682A9931BD8ECE /* EntryIndex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryIndex.swift; sourceTree = "<group>"; };
 		816303A0C79E23C0B913541A /* ArchivePasswordPromptView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchivePasswordPromptView.swift; sourceTree = "<group>"; };
 		8991FE2CA9C652FC85872BF3 /* SevenZipEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SevenZipEngine.swift; sourceTree = "<group>"; };
+		930E5334C4B49BFFB7C7C0BF /* RootApplicationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootApplicationView.swift; sourceTree = "<group>"; };
 		93B4A5D19D2D18A9522EBB91 /* InspectorMediaPlayers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InspectorMediaPlayers.swift; sourceTree = "<group>"; };
 		94EA6F8AFCAAC9936C021429 /* QuickLookPreviewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickLookPreviewController.swift; sourceTree = "<group>"; };
 		964B55765067BBA3F4E24D5D /* PureZipIcons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PureZipIcons.swift; sourceTree = "<group>"; };
 		9861E634188DEC401D71F304 /* ArchiveAssociationStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveAssociationStore.swift; sourceTree = "<group>"; };
 		98C3173DBB065C6BC09DEA49 /* PureZipUpdateManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PureZipUpdateManager.swift; sourceTree = "<group>"; };
-		A64CC8EF67F68664AA72F015 /* purezip-cli */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = "purezip-cli"; sourceTree = BUILT_PRODUCTS_DIR; };
+		A61154FC30897FCDCAAACFFA /* CapsuleArchiveWindowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CapsuleArchiveWindowView.swift; sourceTree = "<group>"; };
+		A64CC8EF67F68664AA72F015 /* purezip-cli */ = {isa = PBXFileReference; includeInIndex = 0; path = "purezip-cli"; sourceTree = BUILT_PRODUCTS_DIR; };
 		A951EC2F338A5867BA943ECB /* PureZipFinderSupport.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = PureZipFinderSupport.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		AEC559752405E9C1238D27A2 /* Quartz.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = Quartz.framework; sourceTree = "<group>"; };
-		BA3E9EE97FE2F434C84C8848 /* PureZipAppViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PureZipAppViews.swift; sourceTree = "<group>"; };
+		B1039E27214138AB965811A0 /* ImagePreviewHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImagePreviewHelper.swift; sourceTree = "<group>"; };
+		B844FBFB2E650FC6BCE4DE72 /* SettingsComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsComponents.swift; sourceTree = "<group>"; };
 		C24C2FF20E7A28B7A72774CE /* PureZip.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PureZip.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C37780C15C88986A5890CBE2 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		C67FD0DEFB51D1852020EE3C /* MainWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainWindowController.swift; sourceTree = "<group>"; };
 		CCEBC952D94C5F07E09AF9FA /* DeskViewModes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeskViewModes.swift; sourceTree = "<group>"; };
 		CD443AC88F5CA7111ED7B3B6 /* PureZipStatusItemController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PureZipStatusItemController.swift; sourceTree = "<group>"; };
@@ -312,19 +286,17 @@
 		D525DD727B7D5C18B735B33B /* ArchiveModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveModels.swift; sourceTree = "<group>"; };
 		D79EDC9F38F229EB93C47774 /* SettingsWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindowController.swift; sourceTree = "<group>"; };
 		D991DB6957CD17DE0F7A75DA /* AppKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = AppKit.framework; sourceTree = "<group>"; };
+		D9BCDDC0AE4F21A6742578CD /* MenuBarShelfView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarShelfView.swift; sourceTree = "<group>"; };
 		D9BE1ADBFFA31E347D735787 /* PureZipPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PureZipPreferences.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F60123456789AA /* ImagePreviewHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImagePreviewHelper.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F60123456789CC /* QuickActionProgressHUD.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickActionProgressHUD.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F60123456789EE /* FinderSyncExtensionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderSyncExtensionManager.swift; sourceTree = "<group>"; };
 		DDCF3248069372BB841B04FD /* libz.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libz.tbd; path = usr/lib/libz.tbd; sourceTree = SDKROOT; };
 		E1B1E74FD844615F5A137111 /* PureZipFinderSync.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PureZipFinderSync.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		E25BD7F1ED84A3C232D788DA /* PureZipQuickLook.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PureZipQuickLook.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		E330FFB73629546DD3559943 /* ArchiveVolumeFamily.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveVolumeFamily.swift; sourceTree = "<group>"; };
+		E3389D3456D90EAC7301BA43 /* CompleteDeskView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompleteDeskView.swift; sourceTree = "<group>"; };
 		EE41FEA658ADAB18CF8D6A8B /* FinderSync.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = FinderSync.framework; sourceTree = "<group>"; };
-		F783248DD23708CB65D9F709 /* ZIPEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZIPEngine.swift; sourceTree = "<group>"; };
 		F8D107351CB5754394BD89D0 /* ArchiveEntryRenameSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveEntryRenameSheet.swift; sourceTree = "<group>"; };
+		F978336836DD7A7F5EACDFF9 /* SettingsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewModel.swift; sourceTree = "<group>"; };
 		FA38C8F70C5CA11273AD21C0 /* WindowsCompatibilityFixSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowsCompatibilityFixSheetView.swift; sourceTree = "<group>"; };
-		413DBF24C44CA8EBE7AEB96A /* DockIconManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockIconManager.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -343,15 +315,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				F5307BADA0D5275598580642 /* libsqlite3.tbd in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		595CEBEFB0B846EF5E7575DE /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				DF90398B9448247D509BBD43 /* ArchiveCore.framework in Frameworks */,
-				183F2F20653B77AEB0752466 /* ArchiveEngines.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -411,7 +374,6 @@
 		0300C07D942C6E842BE28411 /* PureZipApp */ = {
 			isa = PBXGroup;
 			children = (
-				413DBF24C44CA8EBE7AEB96A /* DockIconManager.swift */,
 				9861E634188DEC401D71F304 /* ArchiveAssociationStore.swift */,
 				20F739603314BF789D4C33DE /* ArchiveBrowsingSession.swift */,
 				253AB72BD8F9D4A8FBAF2219 /* ArchiveCreationDialogView.swift */,
@@ -421,22 +383,23 @@
 				816303A0C79E23C0B913541A /* ArchivePasswordPromptView.swift */,
 				2947BA5309961B4F11417AAF /* BatchExtractionManager.swift */,
 				CCEBC952D94C5F07E09AF9FA /* DeskViewModes.swift */,
+				056A82693D75DF3629BAA14A /* DockIconManager.swift */,
+				36644A5F49633F30AAC13EE9 /* FinderSyncExtensionManager.swift */,
 				93B4A5D19D2D18A9522EBB91 /* InspectorMediaPlayers.swift */,
 				C67FD0DEFB51D1852020EE3C /* MainWindowController.swift */,
 				29753B89ECE1AC8894CC82B7 /* MediaPreviewExtractor.swift */,
 				D2BFB9BAD942B31B16128051 /* PureActionsRouter.swift */,
 				74DE0E61E0CA198AF10EAEC7 /* PureZipAppMain.swift */,
-				BA3E9EE97FE2F434C84C8848 /* PureZipAppViews.swift */,
-				A1B2C3D4E5F60123456789CC /* QuickActionProgressHUD.swift */,
-				A1B2C3D4E5F60123456789EE /* FinderSyncExtensionManager.swift */,
 				964B55765067BBA3F4E24D5D /* PureZipIcons.swift */,
 				5EDEB2540A4ED363B85864B2 /* PureZipLocalization.swift */,
 				CD443AC88F5CA7111ED7B3B6 /* PureZipStatusItemController.swift */,
 				98C3173DBB065C6BC09DEA49 /* PureZipUpdateManager.swift */,
+				1F321AA8C8CC3A7D6B233051 /* QuickActionProgressHUD.swift */,
 				94EA6F8AFCAAC9936C021429 /* QuickLookPreviewController.swift */,
-				33AA555E817B0B5BAFC247E0 /* SettingsView.swift */,
 				D79EDC9F38F229EB93C47774 /* SettingsWindowController.swift */,
 				FA38C8F70C5CA11273AD21C0 /* WindowsCompatibilityFixSheetView.swift */,
+				A304322CC8B1F3112196B5C8 /* Settings */,
+				5AB12E38787AAC6D6972F18E /* Views */,
 			);
 			path = PureZipApp;
 			sourceTree = "<group>";
@@ -449,11 +412,10 @@
 				5548090618BB880718884386 /* ArchivePreviewSeedStore.swift */,
 				E330FFB73629546DD3559943 /* ArchiveVolumeFamily.swift */,
 				803D9E75AE682A9931BD8ECE /* EntryIndex.swift */,
+				B1039E27214138AB965811A0 /* ImagePreviewHelper.swift */,
 				771477339B4F2A92F9A9682E /* LegacyCJKFilenameDecoder.swift */,
 				07B24A738203F0FED6836F44 /* ManagedTemporaryArtifactRegistry.swift */,
 				D9BE1ADBFFA31E347D735787 /* PureZipPreferences.swift */,
-				A1B2C3D4E5F60123456789AA /* ImagePreviewHelper.swift */,
-				087030CC28D1C5F6C6067650 /* WorkerProtocol.swift */,
 			);
 			path = ArchiveCore;
 			sourceTree = "<group>";
@@ -464,14 +426,6 @@
 				2BA0B2C004F6C328A562A8A8 /* PureZipFinderSupport.swift */,
 			);
 			path = PureZipFinderSupport;
-			sourceTree = "<group>";
-		};
-		2EBF464C7AE6ABAEA6F6905B /* PureZipArchiveService */ = {
-			isa = PBXGroup;
-			children = (
-				6E77F72B3CCD485964310CEA /* PureZipArchiveServiceMain.swift */,
-			);
-			path = PureZipArchiveService;
 			sourceTree = "<group>";
 		};
 		30148F460949820DEFABB9C9 /* Resources */ = {
@@ -492,7 +446,6 @@
 				553BCE2EF923D95948D78318 /* ArchiveEngines.framework */,
 				A64CC8EF67F68664AA72F015 /* purezip-cli */,
 				C24C2FF20E7A28B7A72774CE /* PureZip.app */,
-				560C5C95DCC1D7F78564FA93 /* PureZipArchiveService.xpc */,
 				A951EC2F338A5867BA943ECB /* PureZipFinderSupport.framework */,
 				E1B1E74FD844615F5A137111 /* PureZipFinderSync.appex */,
 				E25BD7F1ED84A3C232D788DA /* PureZipQuickLook.appex */,
@@ -509,12 +462,35 @@
 			path = PureZipCLI;
 			sourceTree = "<group>";
 		};
+		5AB12E38787AAC6D6972F18E /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				A61154FC30897FCDCAAACFFA /* CapsuleArchiveWindowView.swift */,
+				E3389D3456D90EAC7301BA43 /* CompleteDeskView.swift */,
+				5911987BB3C265002915B6F8 /* DiskImageIconCanvasView.swift */,
+				D9BCDDC0AE4F21A6742578CD /* MenuBarShelfView.swift */,
+				930E5334C4B49BFFB7C7C0BF /* RootApplicationView.swift */,
+				7B6976120721426587FAC5F6 /* WelcomeView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
 		9EA165EA59C1FEFC6852183B /* PureZipFinderSync */ = {
 			isa = PBXGroup;
 			children = (
 				0E10B4172708E924A8A16940 /* PureZipFinderSyncMain.swift */,
 			);
 			path = PureZipFinderSync;
+			sourceTree = "<group>";
+		};
+		A304322CC8B1F3112196B5C8 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				B844FBFB2E650FC6BCE4DE72 /* SettingsComponents.swift */,
+				C37780C15C88986A5890CBE2 /* SettingsView.swift */,
+				F978336836DD7A7F5EACDFF9 /* SettingsViewModel.swift */,
+			);
+			path = Settings;
 			sourceTree = "<group>";
 		};
 		AA2C099884C542E87A19EC82 = {
@@ -533,7 +509,6 @@
 				0816F9B0B4B3C4A58C3D7618 /* ArchiveCore */,
 				FB980BC610E438B3054E29FC /* ArchiveEngines */,
 				0300C07D942C6E842BE28411 /* PureZipApp */,
-				2EBF464C7AE6ABAEA6F6905B /* PureZipArchiveService */,
 				54473A82BC38D8AC8FEA2713 /* PureZipCLI */,
 				2AD1B61EAC8966962965C11F /* PureZipFinderSupport */,
 				9EA165EA59C1FEFC6852183B /* PureZipFinderSync */,
@@ -572,7 +547,6 @@
 				7233CAF84386CC1E3043A5B2 /* OtherEngines.swift */,
 				8991FE2CA9C652FC85872BF3 /* SevenZipEngine.swift */,
 				2A02641765BB0673950A0490 /* SmartCompressionClassifier.swift */,
-				F783248DD23708CB65D9F709 /* ZIPEngine.swift */,
 			);
 			path = ArchiveEngines;
 			sourceTree = "<group>";
@@ -586,7 +560,6 @@
 			buildPhases = (
 				1AA1740E7DEE7EC04124F667 /* Sources */,
 				41DDD33795863C4AD56B2D17 /* Resources */,
-				C96E1D59265B84A1405FA315 /* CopyFiles */,
 				BFE357E659E60007481A1723 /* Frameworks */,
 				4B7EEBB77D230E1FBCE1B886 /* Embed Foundation Extensions */,
 				7FE23F38F4E4C168295E7EAA /* Embed Frameworks */,
@@ -597,7 +570,6 @@
 				DEE65F56EC701FAD0E069E98 /* PBXTargetDependency */,
 				6970300D1F2BE1BCB832750D /* PBXTargetDependency */,
 				2FD768F5EBF7BA67793548E6 /* PBXTargetDependency */,
-				7EF9D0FB180F4B7C2D5093B4 /* PBXTargetDependency */,
 				5D5C627A909A67905373A37B /* PBXTargetDependency */,
 				B73DAFB0F5830EAFD24365A4 /* PBXTargetDependency */,
 				13889578A47C6BFD2A43F0C4 /* PBXTargetDependency */,
@@ -687,26 +659,6 @@
 			productReference = 0071604743ED43BD1E7E9C0B /* ArchiveCore.framework */;
 			productType = "com.apple.product-type.framework";
 		};
-		B310E43EEBEB0905E82C0A74 /* PureZipArchiveService */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = E7A1DCB2A7A32CE636DBDC1B /* Build configuration list for PBXNativeTarget "PureZipArchiveService" */;
-			buildPhases = (
-				17FE48339C20B41344ED05A2 /* Sources */,
-				595CEBEFB0B846EF5E7575DE /* Frameworks */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				7A7DD003C92337A440B29DA5 /* PBXTargetDependency */,
-				20FDC0988E9E9B2206A7537C /* PBXTargetDependency */,
-			);
-			name = PureZipArchiveService;
-			packageProductDependencies = (
-			);
-			productName = PureZipArchiveService;
-			productReference = 560C5C95DCC1D7F78564FA93 /* PureZipArchiveService.xpc */;
-			productType = "com.apple.product-type.xpc-service";
-		};
 		C2880D8F3926FAF2A34344E7 /* PureZipQuickLook */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 23EDB197535821E7E79FE204 /* Build configuration list for PBXNativeTarget "PureZipQuickLook" */;
@@ -753,7 +705,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 2710;
+				LastUpgradeCheck = 1500;
 				TargetAttributes = {
 					1291BA1AB74B8914F4378522 = {
 						ProvisioningStyle = Automatic;
@@ -768,9 +720,6 @@
 						ProvisioningStyle = Automatic;
 					};
 					6B425E7D39ABE9A5F46A2338 = {
-						ProvisioningStyle = Automatic;
-					};
-					B310E43EEBEB0905E82C0A74 = {
 						ProvisioningStyle = Automatic;
 					};
 					C2880D8F3926FAF2A34344E7 = {
@@ -798,7 +747,6 @@
 				6B425E7D39ABE9A5F46A2338 /* ArchiveCore */,
 				2D03CCE9197BA8CE541E2B8B /* ArchiveEngines */,
 				EDB189B17E6AB24EEFB09314 /* PureZipFinderSupport */,
-				B310E43EEBEB0905E82C0A74 /* PureZipArchiveService */,
 				514497BC33CE2DEAC14BD509 /* PureZipFinderSync */,
 				C2880D8F3926FAF2A34344E7 /* PureZipQuickLook */,
 				4DB68CE147B94C03E5855A8F /* purezip-cli */,
@@ -814,7 +762,6 @@
 			files = (
 				E547BC2D60C4AB3AB96DFC35 /* 7z-License.txt in Resources */,
 				847D08ED0685A207D79D59C8 /* AppIcon.icns in Resources */,
-				847D08ED0685A207D79D59C9 /* 7zz in Resources */,
 				10433C5CBD0A260CC9B29E9B /* model-viewer.min.js in Resources */,
 				9CC7C589CBF2A9684AD988B5 /* purezip-cli in Resources */,
 			);
@@ -840,19 +787,10 @@
 				866AE8E7A3E285065F728766 /* ArchivePreviewSeedStore.swift in Sources */,
 				4B70BE65BCD1F8A79557BE6E /* ArchiveVolumeFamily.swift in Sources */,
 				4799CB1290C26742C7B8E043 /* EntryIndex.swift in Sources */,
+				462C0E6DC380C722A4D6767F /* ImagePreviewHelper.swift in Sources */,
 				EAFCF5F83C7176DB09EDD9DA /* LegacyCJKFilenameDecoder.swift in Sources */,
 				7178F66A4CAEC21A97CDC621 /* ManagedTemporaryArtifactRegistry.swift in Sources */,
 				4AD4BDBAD88D3A2060B52ABE /* PureZipPreferences.swift in Sources */,
-				B1C2D3E4F5A60123456789BB /* ImagePreviewHelper.swift in Sources */,
-				434B882EF45CDA35E8E6945E /* WorkerProtocol.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		17FE48339C20B41344ED05A2 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				A7DF699E2278F828EDAA3293 /* PureZipArchiveServiceMain.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -860,7 +798,6 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				D476E42EE0089FE803C6E153 /* DockIconManager.swift in Sources */,
 				0CCB5F2BAF61013278A76C5C /* ArchiveAssociationStore.swift in Sources */,
 				D6B65078745F1D9DAECCC943 /* ArchiveBrowsingSession.swift in Sources */,
 				B605AAC9AAF6394D623CDFFB /* ArchiveCreationDialogView.swift in Sources */,
@@ -869,22 +806,30 @@
 				14EC96F45C74BF1AC127B495 /* ArchiveHoverPreview.swift in Sources */,
 				C79CA76F1B1B782751C3E9F8 /* ArchivePasswordPromptView.swift in Sources */,
 				DBA01BA1D85C81A33E04F91B /* BatchExtractionManager.swift in Sources */,
+				FA04AEECAE1CB863E8CDB4B3 /* CapsuleArchiveWindowView.swift in Sources */,
+				E8C4827662E1BF63987A5EF7 /* CompleteDeskView.swift in Sources */,
 				3A1C80EFC30665A0B631766E /* DeskViewModes.swift in Sources */,
+				28D52606194245AAD38829C7 /* DiskImageIconCanvasView.swift in Sources */,
+				C7B3379ED4A40E10CFC3A4A5 /* DockIconManager.swift in Sources */,
+				B8A88A2954D7B553841D1CC4 /* FinderSyncExtensionManager.swift in Sources */,
 				1245ADD1B7387D49908F4475 /* InspectorMediaPlayers.swift in Sources */,
 				2B9CEA46AA136E2A54B15D21 /* MainWindowController.swift in Sources */,
 				4257EB4648BB2C921EBCF53D /* MediaPreviewExtractor.swift in Sources */,
+				F68353CB77329CB7A9F7A5D8 /* MenuBarShelfView.swift in Sources */,
 				47C734945BFCFD4881B5ED68 /* PureActionsRouter.swift in Sources */,
 				DAC21431B60C21B76060F577 /* PureZipAppMain.swift in Sources */,
-				8263EDEEE6A027C03035E41F /* PureZipAppViews.swift in Sources */,
-				B1C2D3E4F5A60123456789DD /* QuickActionProgressHUD.swift in Sources */,
-				B1C2D3E4F5A60123456789FF /* FinderSyncExtensionManager.swift in Sources */,
 				E2BDCDDAB66F3ACB0A7C9B75 /* PureZipIcons.swift in Sources */,
 				DC7EF9541E04D30897432A1C /* PureZipLocalization.swift in Sources */,
 				0C73E34EA4F812B0C56B6874 /* PureZipStatusItemController.swift in Sources */,
 				85BB9390385B29AF53F807F4 /* PureZipUpdateManager.swift in Sources */,
+				455CF43EF636D9FFDDC88BE4 /* QuickActionProgressHUD.swift in Sources */,
 				7920A27B2FFAB7A7D41B1285 /* QuickLookPreviewController.swift in Sources */,
-				6D9052BE49E07D77C96C99EC /* SettingsView.swift in Sources */,
+				C4DC32884728A01D05841F15 /* RootApplicationView.swift in Sources */,
+				B04CAB4B0387E8712CFF30F6 /* SettingsComponents.swift in Sources */,
+				26B8A2B03E236BC1F2706A52 /* SettingsView.swift in Sources */,
+				CCEAB59647C4F6CD97E2450A /* SettingsViewModel.swift in Sources */,
 				6CBA016E8D25F579E558A4AA /* SettingsWindowController.swift in Sources */,
+				E25C95A8E6CA408708AC8ED6 /* WelcomeView.swift in Sources */,
 				729F6E01C5BF6C800B809F78 /* WindowsCompatibilityFixSheetView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -916,7 +861,6 @@
 				71737B1A88ECA4D8953FCF6A /* OtherEngines.swift in Sources */,
 				EAC240D341D51A79912DFDD8 /* SevenZipEngine.swift in Sources */,
 				B69B298DA4B3921E6CB49FB3 /* SmartCompressionClassifier.swift in Sources */,
-				F21299419CBB2C925E984D4C /* ZIPEngine.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -940,11 +884,6 @@
 			isa = PBXTargetDependency;
 			target = 4DB68CE147B94C03E5855A8F /* purezip-cli */;
 			targetProxy = A5E7AFFB4237F314E54364EA /* PBXContainerItemProxy */;
-		};
-		20FDC0988E9E9B2206A7537C /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 2D03CCE9197BA8CE541E2B8B /* ArchiveEngines */;
-			targetProxy = 8ECBD09028BE4CEAE9069419 /* PBXContainerItemProxy */;
 		};
 		2FD768F5EBF7BA67793548E6 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -986,16 +925,6 @@
 			target = 6B425E7D39ABE9A5F46A2338 /* ArchiveCore */;
 			targetProxy = 50AEAB97F6735FE70D1CCEB2 /* PBXContainerItemProxy */;
 		};
-		7A7DD003C92337A440B29DA5 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 6B425E7D39ABE9A5F46A2338 /* ArchiveCore */;
-			targetProxy = 8CA773A55C3269491B269BB2 /* PBXContainerItemProxy */;
-		};
-		7EF9D0FB180F4B7C2D5093B4 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = B310E43EEBEB0905E82C0A74 /* PureZipArchiveService */;
-			targetProxy = 8424904F9425F1C0E779C7CC /* PBXContainerItemProxy */;
-		};
 		9FE40DA35614AE017A25D930 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = EDB189B17E6AB24EEFB09314 /* PureZipFinderSupport */;
@@ -1029,20 +958,16 @@
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "";
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 260;
-				DEAD_CODE_STRIPPING = YES;
+				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = YES;
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
 				DYLIB_INSTALL_NAME_BASE = "@rpath";
-				ENABLE_MODULE_VERIFIER = YES;
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
-				MODULE_VERIFIER_SUPPORTED_LANGUAGE_STANDARDS = "gnu11 gnu++14";
 				PRODUCT_BUNDLE_IDENTIFIER = com.minato.purezip.FinderSupport;
 				PRODUCT_NAME = PureZipFinderSupport;
 				SDKROOT = macosx;
@@ -1087,13 +1012,12 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 260;
-				DEAD_CODE_STRIPPING = YES;
+				CURRENT_PROJECT_VERSION = 270;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -1103,13 +1027,12 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 1.1.1;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 2.0.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = macosx;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
@@ -1120,15 +1043,14 @@
 		1EDC9C328C4CA201490FF183 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				COMBINE_HIDPI_IMAGES = YES;
-				DEAD_CODE_STRIPPING = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "Support/PureZip-Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
 				PRODUCT_BUNDLE_IDENTIFIER = com.minato.purezip;
 				PRODUCT_NAME = PureZip;
 				SDKROOT = macosx;
@@ -1136,36 +1058,14 @@
 			};
 			name = Release;
 		};
-		26055B62B97569469A740B5E /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				COMBINE_HIDPI_IMAGES = YES;
-				DEAD_CODE_STRIPPING = YES;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = "Support/PureZipArchiveService-Info.plist";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@loader_path/../../Frameworks",
-					"@loader_path/../Frameworks",
-				);
-				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
-				PRODUCT_BUNDLE_IDENTIFIER = com.minato.purezip.ArchiveService;
-				PRODUCT_NAME = PureZipArchiveService;
-				SDKROOT = macosx;
-				SKIP_INSTALL = YES;
-			};
-			name = Release;
-		};
 		30B66AF6A0275BBAA6D137A1 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				COMBINE_HIDPI_IMAGES = YES;
-				DEAD_CODE_STRIPPING = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@loader_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
 				PRODUCT_BUNDLE_IDENTIFIER = "com.minato.purezip-cli";
 				PRODUCT_NAME = "purezip-cli";
 				SDKROOT = macosx;
@@ -1173,31 +1073,11 @@
 			};
 			name = Release;
 		};
-		3CF751D489DDDA33918C94D0 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				COMBINE_HIDPI_IMAGES = YES;
-				DEAD_CODE_STRIPPING = YES;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = "Support/PureZipArchiveService-Info.plist";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@loader_path/../../Frameworks",
-					"@loader_path/../Frameworks",
-				);
-				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
-				PRODUCT_BUNDLE_IDENTIFIER = com.minato.purezip.ArchiveService;
-				PRODUCT_NAME = PureZipArchiveService;
-				SDKROOT = macosx;
-				SKIP_INSTALL = YES;
-			};
-			name = Debug;
-		};
 		4AB4822A61A68DAF9C5B676D /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				COMBINE_HIDPI_IMAGES = YES;
-				DEAD_CODE_STRIPPING = YES;
+				ENABLE_PREVIEWS = NO;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"\".\"",
@@ -1209,7 +1089,6 @@
 					"@loader_path/../../Frameworks",
 					"@loader_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
 				PRODUCT_BUNDLE_IDENTIFIER = com.minato.purezip.FinderSync;
 				PRODUCT_NAME = PureZipFinderSync;
 				SDKROOT = macosx;
@@ -1221,7 +1100,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				COMBINE_HIDPI_IMAGES = YES;
-				DEAD_CODE_STRIPPING = YES;
+				ENABLE_PREVIEWS = NO;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"\".\"",
@@ -1233,7 +1112,6 @@
 					"@loader_path/../../Frameworks",
 					"@loader_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
 				PRODUCT_BUNDLE_IDENTIFIER = com.minato.purezip.QuickLook;
 				PRODUCT_NAME = PureZipQuickLook;
 				SDKROOT = macosx;
@@ -1246,20 +1124,16 @@
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "";
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 260;
-				DEAD_CODE_STRIPPING = YES;
+				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = YES;
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
 				DYLIB_INSTALL_NAME_BASE = "@rpath";
-				ENABLE_MODULE_VERIFIER = YES;
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
-				MODULE_VERIFIER_SUPPORTED_LANGUAGE_STANDARDS = "gnu11 gnu++14";
 				PRODUCT_BUNDLE_IDENTIFIER = com.minato.purezip.ArchiveEngines;
 				PRODUCT_NAME = ArchiveEngines;
 				SDKROOT = macosx;
@@ -1272,7 +1146,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				COMBINE_HIDPI_IMAGES = YES;
-				DEAD_CODE_STRIPPING = YES;
+				ENABLE_PREVIEWS = NO;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"\".\"",
@@ -1284,7 +1158,6 @@
 					"@loader_path/../../Frameworks",
 					"@loader_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
 				PRODUCT_BUNDLE_IDENTIFIER = com.minato.purezip.FinderSync;
 				PRODUCT_NAME = PureZipFinderSync;
 				SDKROOT = macosx;
@@ -1328,13 +1201,12 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 260;
-				DEAD_CODE_STRIPPING = YES;
+				CURRENT_PROJECT_VERSION = 270;
 				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -1350,14 +1222,13 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 1.1.1;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 2.0.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = macosx;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -1369,7 +1240,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				COMBINE_HIDPI_IMAGES = YES;
-				DEAD_CODE_STRIPPING = YES;
+				ENABLE_PREVIEWS = NO;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"\".\"",
@@ -1381,7 +1252,6 @@
 					"@loader_path/../../Frameworks",
 					"@loader_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
 				PRODUCT_BUNDLE_IDENTIFIER = com.minato.purezip.QuickLook;
 				PRODUCT_NAME = PureZipQuickLook;
 				SDKROOT = macosx;
@@ -1394,20 +1264,16 @@
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "";
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 260;
-				DEAD_CODE_STRIPPING = YES;
+				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = YES;
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
 				DYLIB_INSTALL_NAME_BASE = "@rpath";
-				ENABLE_MODULE_VERIFIER = YES;
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
-				MODULE_VERIFIER_SUPPORTED_LANGUAGE_STANDARDS = "gnu11 gnu++14";
 				PRODUCT_BUNDLE_IDENTIFIER = com.minato.purezip.ArchiveCore;
 				PRODUCT_NAME = ArchiveCore;
 				SDKROOT = macosx;
@@ -1421,20 +1287,16 @@
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "";
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 260;
-				DEAD_CODE_STRIPPING = YES;
+				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = YES;
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
 				DYLIB_INSTALL_NAME_BASE = "@rpath";
-				ENABLE_MODULE_VERIFIER = YES;
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
-				MODULE_VERIFIER_SUPPORTED_LANGUAGE_STANDARDS = "gnu11 gnu++14";
 				PRODUCT_BUNDLE_IDENTIFIER = com.minato.purezip.ArchiveCore;
 				PRODUCT_NAME = ArchiveCore;
 				SDKROOT = macosx;
@@ -1447,12 +1309,10 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				COMBINE_HIDPI_IMAGES = YES;
-				DEAD_CODE_STRIPPING = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@loader_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
 				PRODUCT_BUNDLE_IDENTIFIER = "com.minato.purezip-cli";
 				PRODUCT_NAME = "purezip-cli";
 				SDKROOT = macosx;
@@ -1465,20 +1325,16 @@
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "";
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 260;
-				DEAD_CODE_STRIPPING = YES;
+				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = YES;
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
 				DYLIB_INSTALL_NAME_BASE = "@rpath";
-				ENABLE_MODULE_VERIFIER = YES;
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
-				MODULE_VERIFIER_SUPPORTED_LANGUAGE_STANDARDS = "gnu11 gnu++14";
 				PRODUCT_BUNDLE_IDENTIFIER = com.minato.purezip.ArchiveEngines;
 				PRODUCT_NAME = ArchiveEngines;
 				SDKROOT = macosx;
@@ -1490,15 +1346,14 @@
 		F669DA11A6D05B04FAC15E01 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				COMBINE_HIDPI_IMAGES = YES;
-				DEAD_CODE_STRIPPING = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "Support/PureZip-Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
 				PRODUCT_BUNDLE_IDENTIFIER = com.minato.purezip;
 				PRODUCT_NAME = PureZip;
 				SDKROOT = macosx;
@@ -1511,20 +1366,16 @@
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "";
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 260;
-				DEAD_CODE_STRIPPING = YES;
+				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = YES;
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
 				DYLIB_INSTALL_NAME_BASE = "@rpath";
-				ENABLE_MODULE_VERIFIER = YES;
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
-				MODULE_VERIFIER_SUPPORTED_LANGUAGE_STANDARDS = "gnu11 gnu++14";
 				PRODUCT_BUNDLE_IDENTIFIER = com.minato.purezip.FinderSupport;
 				PRODUCT_NAME = PureZipFinderSupport;
 				SDKROOT = macosx;
@@ -1604,15 +1455,6 @@
 			buildConfigurations = (
 				F669DA11A6D05B04FAC15E01 /* Debug */,
 				1EDC9C328C4CA201490FF183 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Debug;
-		};
-		E7A1DCB2A7A32CE636DBDC1B /* Build configuration list for PBXNativeTarget "PureZipArchiveService" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				3CF751D489DDDA33918C94D0 /* Debug */,
-				26055B62B97569469A740B5E /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

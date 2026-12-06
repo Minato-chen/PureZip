@@ -50,7 +50,7 @@ public struct EntryIconGridView: View {
                 ScrollView {
                     LazyVGrid(columns: columns, spacing: 18) {
                         ForEach(session.displayedEntries) { entry in
-                            let isSelected = session.selectedEntryID == entry.id
+                            let isSelected = session.isEntrySelected(entry)
                             VStack(spacing: 6) {
                                 ZStack(alignment: .topTrailing) {
                                     EntryThumbnailAsyncView(entry: entry, session: session, size: 64)
@@ -85,85 +85,111 @@ public struct EntryIconGridView: View {
                             .background(isSelected ? Color.accentColor.opacity(0.12) : Color.clear)
                             .cornerRadius(8)
                             .contentShape(Rectangle())
+                            .overlay(ArchiveEntryInteractionOverlay(entry: entry, session: session))
                             .id(entry.id)
-                            .onTapGesture(count: 2) {
-                                session.handleDoubleClick(on: entry)
-                            }
-                            .onTapGesture(count: 1) {
-                                session.selectEntry(entry)
-                            }
                             .onHover { isHovered in
                                 HoverPreviewCoordinator.shared.onRowHover(entry: entry, isHovered: isHovered, session: session)
                             }
-                            .onDrag {
-                                ArchiveDragExportManager.shared.itemProvider(for: entry, session: session)
-                            }
                             .contextMenu {
-                                if entry.isNestedArchive {
+                                let actionEntries = session.entriesForAction(triggeredOn: entry)
+                                let isMulti = actionEntries.count > 1
+
+                                if isMulti {
                                     Button {
-                                        Task { await session.openNestedArchive(entry: entry) }
+                                        if let archiveURL = session.currentArchiveURL {
+                                            Task { await session.extractEntries(actionEntries, to: archiveURL.deletingLastPathComponent()) }
+                                        }
                                     } label: {
-                                        Label("进入内部压缩包浏览", systemImage: "arrow.right.doc.on.clipboard")
+                                        Label("解压所选 \(actionEntries.count) 项至当前位置", systemImage: "arrow.down.doc")
                                     }
 
                                     Button {
-                                        Task { await session.extractNestedArchiveEntryDirectly(entry) }
+                                        let panel = NSOpenPanel()
+                                        panel.canChooseFiles = false
+                                        panel.canChooseDirectories = true
+                                        panel.canCreateDirectories = true
+                                        panel.prompt = "解压至此处"
+                                        if panel.runModal() == .OK, let dest = panel.url {
+                                            Task { await session.extractEntries(actionEntries, to: dest) }
+                                        }
                                     } label: {
-                                        Label("直接解压内部压缩包到同名文件夹", systemImage: "square.stack.3d.down.right")
+                                        Label("解压所选 \(actionEntries.count) 项到其他位置...", systemImage: "folder.badge.plus")
                                     }
 
                                     Divider()
-                                }
 
-                                Button {
-                                    session.selectEntry(entry)
-                                    session.toggleQuickLookForSelected()
-                                } label: {
-                                    Label("系统快速预览 (空格)", systemImage: "eye")
-                                }
+                                    Button(role: .destructive) {
+                                        session.stageDelete(entries: actionEntries)
+                                    } label: {
+                                        Label("从归档中删除所选 \(actionEntries.count) 项", systemImage: "trash")
+                                    }
+                                } else {
+                                    if entry.isNestedArchive {
+                                        Button {
+                                            Task { await session.openNestedArchive(entry: entry) }
+                                        } label: {
+                                            Label("进入内部压缩包浏览", systemImage: "arrow.right.doc.on.clipboard")
+                                        }
 
-                                Button {
-                                    session.selectEntry(entry)
-                                    session.copySelectedEntry()
-                                } label: {
-                                    Label("拷贝 (⌘C)", systemImage: "doc.on.doc")
-                                }
+                                        Button {
+                                            Task { await session.extractNestedArchiveEntryDirectly(entry) }
+                                        } label: {
+                                            Label("直接解压内部压缩包到同名文件夹", systemImage: "square.stack.3d.down.right")
+                                        }
 
-                                Button {
-                                    session.selectEntry(entry)
-                                    session.duplicateSelectedEntry()
-                                } label: {
-                                    Label("创建副本 (⌘D)", systemImage: "plus.square.on.square")
-                                }
+                                        Divider()
+                                    }
 
-                                Button {
-                                    session.pasteFromClipboard()
-                                } label: {
-                                    Label("粘贴至此 (⌘V)", systemImage: "doc.on.clipboard")
-                                }
+                                    Button {
+                                        session.selectEntry(entry)
+                                        session.toggleQuickLookForSelected()
+                                    } label: {
+                                        Label("系统快速预览 (空格)", systemImage: "eye")
+                                    }
 
-                                Button {
-                                    session.promptRename(for: entry)
-                                } label: {
-                                    Label("重命名... (Return)", systemImage: "pencil")
-                                }
+                                    Button {
+                                        session.selectEntry(entry)
+                                        session.copySelectedEntry()
+                                    } label: {
+                                        Label("拷贝 (⌘C)", systemImage: "doc.on.doc")
+                                    }
 
-                                Divider()
+                                    Button {
+                                        session.selectEntry(entry)
+                                        session.duplicateSelectedEntry()
+                                    } label: {
+                                        Label("创建副本 (⌘D)", systemImage: "plus.square.on.square")
+                                    }
 
-                                Button("解压此项") {
-                                    if let archiveURL = session.currentArchiveURL {
-                                        Task {
-                                            await session.extractArchive(entries: [entry], to: archiveURL.deletingLastPathComponent())
+                                    Button {
+                                        session.pasteFromClipboard()
+                                    } label: {
+                                        Label("粘贴至此 (⌘V)", systemImage: "doc.on.clipboard")
+                                    }
+
+                                    Button {
+                                        session.promptRename(for: entry)
+                                    } label: {
+                                        Label("重命名... (Return)", systemImage: "pencil")
+                                    }
+
+                                    Divider()
+
+                                    Button("解压此项") {
+                                        if let archiveURL = session.currentArchiveURL {
+                                            Task {
+                                                await session.extractEntries([entry], to: archiveURL.deletingLastPathComponent())
+                                            }
                                         }
                                     }
-                                }
 
-                                Divider()
+                                    Divider()
 
-                                Button(role: .destructive) {
-                                    session.stageDelete(entries: [entry])
-                                } label: {
-                                    Label("从归档中删除", systemImage: "trash")
+                                    Button(role: .destructive) {
+                                        session.stageDelete(entries: [entry])
+                                    } label: {
+                                        Label("从归档中删除", systemImage: "trash")
+                                    }
                                 }
                             }
                         }
@@ -172,6 +198,7 @@ public struct EntryIconGridView: View {
                     .padding(.top, 16)
                     .padding(.bottom, 60)
                 }
+                .id("desk-icons-\(session.currentArchiveURL?.path ?? "")-\(session.currentDirectoryPath)-\(session.indexRevision)-\(session.sortOrder.field.rawValue)-\(session.sortOrder.ascending)-\(session.searchQuery)")
                 .onChange(of: session.selectedEntryID) { _, newID in
                     if let id = newID {
                         withAnimation(.easeInOut(duration: 0.15)) {
@@ -256,40 +283,7 @@ public struct EntryThumbnailAsyncView: View {
         guard let archiveURL = session.currentArchiveURL else { return }
 
         do {
-            let lease = try ManagedWorkFileStore.shared.makeStagingLease(prefix: "thumb")
-            defer { lease.release() }
-            try await session.broker.extract(archiveURL, entries: [entry], to: lease.url)
-
-            var fileURL = lease.url.appendingPathComponent(entry.path)
-            let nameNFC = entry.name.precomposedStringWithCanonicalMapping
-            if !FileManager.default.fileExists(atPath: fileURL.path) {
-                let stripped = entry.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-                let altURL = lease.url.appendingPathComponent(stripped)
-                if FileManager.default.fileExists(atPath: altURL.path) {
-                    fileURL = altURL
-                } else if let enumerator = FileManager.default.enumerator(at: lease.url, includingPropertiesForKeys: nil) {
-                    while let item = enumerator.nextObject() {
-                        if let itemURL = item as? URL, itemURL.lastPathComponent.precomposedStringWithCanonicalMapping == nameNFC {
-                            fileURL = itemURL
-                            break
-                        }
-                    }
-                }
-            }
-
-            if !FileManager.default.fileExists(atPath: fileURL.path) && archiveURL.pathExtension.lowercased() == "zip" {
-                try? await ZIPEngine().extract(archiveURL, entries: [entry], to: lease.url)
-                if !FileManager.default.fileExists(atPath: fileURL.path),
-                   let enumerator = FileManager.default.enumerator(at: lease.url, includingPropertiesForKeys: nil) {
-                    while let item = enumerator.nextObject() {
-                        if let itemURL = item as? URL, itemURL.lastPathComponent.precomposedStringWithCanonicalMapping == nameNFC {
-                            fileURL = itemURL
-                            break
-                        }
-                    }
-                }
-            }
-
+            let fileURL = try await session.resolvePreviewFileURL(for: entry)
             guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
 
             if ["png", "jpg", "jpeg", "webp", "gif", "bmp", "heic", "tiff", "ico"].contains(ext) {
@@ -376,7 +370,7 @@ public final class ColumnBrowserState: ObservableObject {
         }
 
         let totalRoots = (try? index.childCount(of: "", includeAuxiliary: session.includeAuxiliary)) ?? 0
-        let roots = (try? index.children(of: "", offset: 0, limit: pageSize, includeAuxiliary: session.includeAuxiliary)) ?? []
+        let roots = (try? index.children(of: "", offset: 0, limit: pageSize, includeAuxiliary: session.includeAuxiliary, sortOrder: session.sortOrder)) ?? []
         let initialPath = session.currentDirectoryPath
         currentColumnPath = initialPath
         var nodes: [ColumnNode] = [
@@ -392,7 +386,7 @@ public final class ColumnBrowserState: ObservableObject {
                 }
                 currentPath = currentPath.isEmpty ? part : "\(currentPath)/\(part)"
                 let total = (try? index.childCount(of: currentPath, includeAuxiliary: session.includeAuxiliary)) ?? 0
-                let subs = (try? index.children(of: currentPath, offset: 0, limit: pageSize, includeAuxiliary: session.includeAuxiliary)) ?? []
+                let subs = (try? index.children(of: currentPath, offset: 0, limit: pageSize, includeAuxiliary: session.includeAuxiliary, sortOrder: session.sortOrder)) ?? []
                 nodes.append(ColumnNode(path: currentPath, entries: subs, totalCount: total, selectedName: nil, width: self.columnWidth))
             }
         }
@@ -417,7 +411,7 @@ public final class ColumnBrowserState: ObservableObject {
 
         if path.isEmpty {
             let totalRoots = (try? index.childCount(of: "", includeAuxiliary: session.includeAuxiliary)) ?? 0
-            let roots = (try? index.children(of: "", offset: 0, limit: pageSize, includeAuxiliary: session.includeAuxiliary)) ?? []
+            let roots = (try? index.children(of: "", offset: 0, limit: pageSize, includeAuxiliary: session.includeAuxiliary, sortOrder: session.sortOrder)) ?? []
             self.columnNodes = [
                 ColumnNode(path: "", entries: roots, totalCount: totalRoots, selectedName: nil, width: self.columnWidth)
             ]
@@ -437,7 +431,7 @@ public final class ColumnBrowserState: ObservableObject {
         if currentLeafPath == path { return }
 
         let totalRoots = (try? index.childCount(of: "", includeAuxiliary: session.includeAuxiliary)) ?? 0
-        let roots = (try? index.children(of: "", offset: 0, limit: pageSize, includeAuxiliary: session.includeAuxiliary)) ?? []
+        let roots = (try? index.children(of: "", offset: 0, limit: pageSize, includeAuxiliary: session.includeAuxiliary, sortOrder: session.sortOrder)) ?? []
         var nodes: [ColumnNode] = [
             ColumnNode(path: "", entries: roots, totalCount: totalRoots, selectedName: nil, width: self.columnWidth)
         ]
@@ -450,7 +444,7 @@ public final class ColumnBrowserState: ObservableObject {
             }
             currentPath = currentPath.isEmpty ? part : "\(currentPath)/\(part)"
             let total = (try? index.childCount(of: currentPath, includeAuxiliary: session.includeAuxiliary)) ?? 0
-            let subs = (try? index.children(of: currentPath, offset: 0, limit: pageSize, includeAuxiliary: session.includeAuxiliary)) ?? []
+            let subs = (try? index.children(of: currentPath, offset: 0, limit: pageSize, includeAuxiliary: session.includeAuxiliary, sortOrder: session.sortOrder)) ?? []
             nodes.append(ColumnNode(path: currentPath, entries: subs, totalCount: total, selectedName: nil, width: self.columnWidth))
         }
 
@@ -485,7 +479,7 @@ public final class ColumnBrowserState: ObservableObject {
         currentColumnPath = parentPath
 
         let totalRoots = (try? index.childCount(of: "", includeAuxiliary: session.includeAuxiliary)) ?? 0
-        let roots = (try? index.children(of: "", offset: 0, limit: pageSize, includeAuxiliary: session.includeAuxiliary)) ?? []
+        let roots = (try? index.children(of: "", offset: 0, limit: pageSize, includeAuxiliary: session.includeAuxiliary, sortOrder: session.sortOrder)) ?? []
         var nodes: [ColumnNode] = [
             ColumnNode(path: "", entries: roots, totalCount: totalRoots, selectedName: nil, width: self.columnWidth)
         ]
@@ -499,7 +493,7 @@ public final class ColumnBrowserState: ObservableObject {
                 }
                 cur = cur.isEmpty ? part : "\(cur)/\(part)"
                 let total = (try? index.childCount(of: cur, includeAuxiliary: session.includeAuxiliary)) ?? 0
-                let subs = (try? index.children(of: cur, offset: 0, limit: pageSize, includeAuxiliary: session.includeAuxiliary)) ?? []
+                let subs = (try? index.children(of: cur, offset: 0, limit: pageSize, includeAuxiliary: session.includeAuxiliary, sortOrder: session.sortOrder)) ?? []
                 nodes.append(ColumnNode(path: cur, entries: subs, totalCount: total, selectedName: nil, width: self.columnWidth))
             }
         }
@@ -548,7 +542,7 @@ public final class ColumnBrowserState: ObservableObject {
                     try? await Task.sleep(nanoseconds: 80_000_000)
                     guard !Task.isCancelled else { return }
                     let total = (try? index.childCount(of: entry.path, includeAuxiliary: session.includeAuxiliary)) ?? 0
-                    let subs = (try? index.children(of: entry.path, offset: 0, limit: self.pageSize, includeAuxiliary: session.includeAuxiliary)) ?? []
+                    let subs = (try? index.children(of: entry.path, offset: 0, limit: self.pageSize, includeAuxiliary: session.includeAuxiliary, sortOrder: session.sortOrder)) ?? []
                     if columnIndex + 1 < self.columnNodes.count {
                         self.columnNodes.removeSubrange((columnIndex + 1)...)
                     }
@@ -556,7 +550,7 @@ public final class ColumnBrowserState: ObservableObject {
                 }
             } else {
                 let total = (try? index.childCount(of: entry.path, includeAuxiliary: session.includeAuxiliary)) ?? 0
-                let subs = (try? index.children(of: entry.path, offset: 0, limit: pageSize, includeAuxiliary: session.includeAuxiliary)) ?? []
+                let subs = (try? index.children(of: entry.path, offset: 0, limit: pageSize, includeAuxiliary: session.includeAuxiliary, sortOrder: session.sortOrder)) ?? []
                 columnNodes.append(ColumnNode(path: entry.path, entries: subs, totalCount: total, selectedName: nil, width: self.columnWidth))
             }
         } else {
@@ -580,7 +574,8 @@ public final class ColumnBrowserState: ObservableObject {
                 of: nodePath,
                 offset: currentCount,
                 limit: self.pageSize,
-                includeAuxiliary: session.includeAuxiliary
+                includeAuxiliary: session.includeAuxiliary,
+                sortOrder: session.sortOrder
             )) ?? []
             if columnIndex < self.columnNodes.count {
                 self.columnNodes[columnIndex].entries.append(contentsOf: more)

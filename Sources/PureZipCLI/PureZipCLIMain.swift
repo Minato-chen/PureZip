@@ -118,7 +118,13 @@ struct PureZipCLI {
                     Foundation.exit(1)
                 }
                 let archiveURL = URL(fileURLWithPath: args[1]).standardizedFileURL
-                let destURL = URL(fileURLWithPath: args[2]).standardizedFileURL
+                let destPath: String
+                if (args[2] == "--to" || args[2] == "-o"), args.count >= 4 {
+                    destPath = args[3]
+                } else {
+                    destPath = args[2]
+                }
+                let destURL = URL(fileURLWithPath: destPath).standardizedFileURL
 
                 let stageLease = try ManagedWorkFileStore.shared.makeStagingLease(prefix: "cli-extract")
                 defer { stageLease.release() }

@@ -124,8 +124,15 @@ public final class PreviewArtifactCache {
     private let fileCacheLock = NSLock()
     private var extractedFileCache: [String: URL] = [:]
     private var extractedFileOrder: [String] = []
-    private let maxCachedExtractedFiles = 4
+    private var protectedKey: String? = nil
+    private let maxCachedExtractedFiles = 12
     private var inFlightExtractions: [String: Task<URL, Error>] = [:]
+
+    public func setProtectedActiveKey(_ key: String?) {
+        fileCacheLock.lock()
+        protectedKey = key
+        fileCacheLock.unlock()
+    }
     private let previewMediaCacheDir: URL = {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("PureZipSharedPreviewMedia", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -210,7 +217,8 @@ public final class PreviewArtifactCache {
         extractedFileOrder.removeAll { $0 == key }
         extractedFileOrder.append(key)
         while extractedFileOrder.count > maxCachedExtractedFiles {
-            let oldestKey = extractedFileOrder.removeFirst()
+            guard let evictIdx = extractedFileOrder.firstIndex(where: { $0 != protectedKey }) else { break }
+            let oldestKey = extractedFileOrder.remove(at: evictIdx)
             if let oldURL = extractedFileCache.removeValue(forKey: oldestKey) {
                 try? fm.removeItem(at: oldURL)
             }
@@ -222,7 +230,8 @@ public final class PreviewArtifactCache {
     public func sharedExtractedFile(
         for entry: ArchiveEntry,
         in archiveURL: URL,
-        broker: ArchiveEngineBroker
+        broker: ArchiveEngineBroker,
+        password: String? = nil
     ) async throws -> URL {
         let key = "\(archiveURL.path):\(entry.path)"
         if let cached = cachedExtractedFile(for: key) {
@@ -238,7 +247,7 @@ public final class PreviewArtifactCache {
             let newTask = Task<URL, Error>(priority: .userInitiated) {
                 let lease = try ManagedWorkFileStore.shared.makeStagingLease(prefix: "shared-preview")
                 defer { lease.release() }
-                try await broker.extract(archiveURL, entries: [entry], to: lease.url)
+                try await broker.extract(archiveURL, entries: [entry], to: lease.url, password: password)
 
                 var extractedURL = lease.url.appendingPathComponent(entry.path)
                 let nameNFC = entry.name.precomposedStringWithCanonicalMapping
@@ -257,12 +266,11 @@ public final class PreviewArtifactCache {
                     }
                 }
 
-                // If primary extraction engine did not produce the file and it is a ZIP archive,
-                // fall back to native ZIPEngine direct central directory seeking
-                if !FileManager.default.fileExists(atPath: extractedURL.path) && archiveURL.pathExtension.lowercased() == "zip" {
-                    try? await ZIPEngine().extract(archiveURL, entries: [entry], to: lease.url)
+                // If primary extraction engine did not produce the file, fall back directly to SevenZipEngine
+                if !FileManager.default.fileExists(atPath: extractedURL.path) {
+                    try? await SevenZipEngine().extract(archiveURL, entries: [entry], to: lease.url, password: password)
                     if FileManager.default.fileExists(atPath: extractedURL.path) {
-                        // Successfully extracted via ZIPEngine fallback
+                        // Extracted via SevenZipEngine fallback
                     } else if let enumerator = FileManager.default.enumerator(at: lease.url, includingPropertiesForKeys: nil) {
                         while let item = enumerator.nextObject() {
                             if let obj = item as? URL, obj.lastPathComponent.precomposedStringWithCanonicalMapping == nameNFC {
@@ -647,11 +655,7 @@ public final class HoverPreviewViewModel: ObservableObject {
         }
 
         do {
-            let fileURL = try await PreviewArtifactCache.shared.sharedExtractedFile(
-                for: entry,
-                in: archiveURL,
-                broker: session.broker
-            )
+            let fileURL = try await session.resolvePreviewFileURL(for: entry)
             guard !Task.isCancelled else { return }
 
             // 0.0 Nested Archive Summary

@@ -24,10 +24,6 @@ let package = Package(
             targets: ["PureZipApp"]
         ),
         .executable(
-            name: "PureZipArchiveService",
-            targets: ["PureZipArchiveService"]
-        ),
-        .executable(
             name: "PureZipFinderSync",
             targets: ["PureZipFinderSync"]
         ),
@@ -64,13 +60,6 @@ let package = Package(
                 "ArchiveCore",
                 "ArchiveEngines",
                 "PureZipFinderSupport"
-            ]
-        ),
-        .executableTarget(
-            name: "PureZipArchiveService",
-            dependencies: [
-                "ArchiveCore",
-                "ArchiveEngines"
             ]
         ),
         .executableTarget(

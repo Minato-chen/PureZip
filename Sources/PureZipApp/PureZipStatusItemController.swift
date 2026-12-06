@@ -54,7 +54,7 @@ public final class PureZipStatusItemController: NSObject, NSMenuDelegate, NSPopo
             window.level = .floating
             window.collectionBehavior = [.transient]
             if let panel = window as? NSPanel {
-                panel.hidesOnDeactivate = true
+                panel.hidesOnDeactivate = false
             }
         }
     }
@@ -109,8 +109,11 @@ public final class PureZipStatusItemController: NSObject, NSMenuDelegate, NSPopo
 
     public func syncPopoverAppearance() {
         let appearance = PureZipPreferences.shared.resolvedNSAppearance
-        popover?.appearance = appearance
-        if let window = popover?.contentViewController?.view.window {
+        if popover?.appearance?.name != appearance.name {
+            popover?.appearance = appearance
+        }
+        if let window = popover?.contentViewController?.view.window,
+           window.appearance?.name != appearance.name {
             window.appearance = appearance
         }
     }
@@ -127,7 +130,7 @@ public final class PureZipStatusItemController: NSObject, NSMenuDelegate, NSPopo
             // .leftMouseDown ensures instantaneous popover toggle without dropped clicks or drag cancelation;
             // .rightMouseUp prevents the macOS AppKit status item button highlight freeze bug.
             button.sendAction(on: [.leftMouseDown, .rightMouseUp])
-            button.toolTip = "Pure Shelf（左键打开，右键显示菜单）"
+            button.toolTip = L10n.t("菜单暂存台（左键打开，右键显示菜单）")
         }
         self.statusItem = item
 
@@ -210,7 +213,7 @@ public final class PureZipStatusItemController: NSObject, NSMenuDelegate, NSPopo
         }
     }
 
-    public func togglePopover(sender: NSStatusBarButton) {
+    public func togglePopover(sender: NSStatusBarButton, bypassDebounce: Bool = false) {
         guard let popover = popover else { return }
         let now = ProcessInfo.processInfo.systemUptime
 
@@ -223,7 +226,7 @@ public final class PureZipStatusItemController: NSObject, NSMenuDelegate, NSPopo
         // When clicking the status item while the popover is open, macOS transient dismissal
         // fires right before the button action. If closed within 0.35s, this click was intended
         // to dismiss the popover, so do not immediately reopen it.
-        if (now - lastCloseTime) < 0.35 {
+        if !bypassDebounce && (now - lastCloseTime) < 0.35 {
             return
         }
 
@@ -247,21 +250,19 @@ public final class PureZipStatusItemController: NSObject, NSMenuDelegate, NSPopo
         // 确保显式指定已解析的外观（避免跟随状态栏按钮继承深色菜单栏外观，导致在浅色窗口上白底白字无法看清）
         menu.appearance = PureZipPreferences.shared.resolvedNSAppearance
 
-        let openMainItem = NSMenuItem(title: "打开主窗口", action: #selector(openMainWindowAction), keyEquivalent: "1")
+        let openMainItem = NSMenuItem(title: L10n.t("打开主界面"), action: #selector(openMainWindowAction), keyEquivalent: "1")
         openMainItem.target = self
         if #available(macOS 11.0, *) {
             openMainItem.image = NSImage(systemSymbolName: "macwindow", accessibilityDescription: nil)
         }
         menu.addItem(openMainItem)
 
-        let openBoxItem = NSMenuItem(title: "打开 Pure Shelf", action: #selector(openPureShelfAction), keyEquivalent: "")
+        let openBoxItem = NSMenuItem(title: L10n.t("打开菜单暂存台"), action: #selector(openPureShelfAction), keyEquivalent: "")
         openBoxItem.target = self
-        if #available(macOS 11.0, *) {
-            openBoxItem.image = NSImage(systemSymbolName: "shippingbox", accessibilityDescription: nil)
-        }
+        openBoxItem.image = PureZipIcons.menuBarArchIcon
         menu.addItem(openBoxItem)
 
-        let settingsItem = NSMenuItem(title: "偏好设置...", action: #selector(openSettingsAction), keyEquivalent: ",")
+        let settingsItem = NSMenuItem(title: L10n.t("偏好设置..."), action: #selector(openSettingsAction), keyEquivalent: ",")
         settingsItem.target = self
         if #available(macOS 11.0, *) {
             settingsItem.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
@@ -270,8 +271,11 @@ public final class PureZipStatusItemController: NSObject, NSMenuDelegate, NSPopo
 
         if !session.shelfItems.isEmpty {
             menu.addItem(NSMenuItem.separator())
+            let clearTitle = L10n.shared.isEnglish
+                ? "Clear Menu Bar Shelf (\(session.shelfItems.count))"
+                : "清空菜单暂存台 (\(session.shelfItems.count) 项)"
             let clearItem = NSMenuItem(
-                title: "清空 Pure Shelf (\(session.shelfItems.count) 项)",
+                title: clearTitle,
                 action: #selector(clearShelfAction),
                 keyEquivalent: ""
             )
@@ -284,7 +288,7 @@ public final class PureZipStatusItemController: NSObject, NSMenuDelegate, NSPopo
 
         menu.addItem(NSMenuItem.separator())
 
-        let aboutItem = NSMenuItem(title: "关于 PureZip", action: #selector(openAboutAction), keyEquivalent: "")
+        let aboutItem = NSMenuItem(title: L10n.t("关于 PureZip"), action: #selector(openAboutAction), keyEquivalent: "")
         aboutItem.target = self
         if #available(macOS 11.0, *) {
             aboutItem.image = NSImage(systemSymbolName: "info.circle", accessibilityDescription: nil)
@@ -293,8 +297,7 @@ public final class PureZipStatusItemController: NSObject, NSMenuDelegate, NSPopo
 
         menu.addItem(NSMenuItem.separator())
 
-        // 核心要求：右键退出选项 (Quit PureZip)
-        let quitItem = NSMenuItem(title: "退出 PureZip", action: #selector(quitAppAction), keyEquivalent: "q")
+        let quitItem = NSMenuItem(title: L10n.t("退出 PureZip"), action: #selector(quitAppAction), keyEquivalent: "q")
         quitItem.target = self
         if #available(macOS 11.0, *) {
             quitItem.image = NSImage(systemSymbolName: "power", accessibilityDescription: nil)
@@ -326,12 +329,12 @@ public final class PureZipStatusItemController: NSObject, NSMenuDelegate, NSPopo
 
     @objc private func openPureShelfAction() {
         if let button = statusItem?.button {
-            togglePopover(sender: button)
+            togglePopover(sender: button, bypassDebounce: true)
         }
     }
 
     @objc private func openSettingsAction() {
-        session.openSettings(tab: .pureShelf)
+        session.openSettings(tab: .shelfActions)
     }
 
     @objc private func clearShelfAction() {

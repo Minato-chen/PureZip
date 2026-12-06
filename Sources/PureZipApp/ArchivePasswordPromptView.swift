@@ -13,64 +13,73 @@ public struct ArchivePasswordPromptView: View {
     }
 
     public var body: some View {
-        VStack(spacing: 18) {
-            HStack(alignment: .top, spacing: 16) {
-                Image(systemName: "lock.shield.fill")
-                    .font(.system(size: 40))
-                    .foregroundStyle(.orange)
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .top, spacing: 14) {
+                    Image(systemName: "lock.shield.fill")
+                        .font(.system(size: 32))
+                        .foregroundStyle(.orange)
 
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("需要解压密码")
-                        .font(.headline)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("需要解压密码")
+                            .font(.headline)
 
-                    Text("「\(session.currentArchiveURL?.lastPathComponent ?? "归档")」已加密，请输入密码以解密浏览或提取文件。")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    if isShowingPlainText {
-                        TextField("请输入密码", text: $passwordText)
-                            .textFieldStyle(.roundedBorder)
-                            .focused($isFieldFocused)
-                    } else {
-                        SecureField("请输入密码", text: $passwordText)
-                            .textFieldStyle(.roundedBorder)
-                            .focused($isFieldFocused)
-                    }
-
-                    Button {
-                        isShowingPlainText.toggle()
-                    } label: {
-                        Image(systemName: isShowingPlainText ? "eye.slash" : "eye")
+                        Text("「\(session.currentArchiveURL?.lastPathComponent ?? "归档")」已加密，请输入密码以解密浏览或提取文件。")
+                            .font(.callout)
                             .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .buttonStyle(.plain)
-                    .help(isShowingPlainText ? "隐藏明文" : "显示明文")
                 }
 
-                if let err = session.passwordPromptErrorMessage {
-                    HStack(spacing: 4) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .font(.caption2)
-                            .foregroundStyle(.red)
-                        Text(err)
-                            .font(.caption)
-                            .foregroundStyle(.red)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        if isShowingPlainText {
+                            TextField("请输入密码", text: $passwordText)
+                                .textFieldStyle(.roundedBorder)
+                                .focused($isFieldFocused)
+                                .onSubmit { submit() }
+                        } else {
+                            SecureField("请输入密码", text: $passwordText)
+                                .textFieldStyle(.roundedBorder)
+                                .focused($isFieldFocused)
+                                .onSubmit { submit() }
+                        }
+
+                        Button {
+                            isShowingPlainText.toggle()
+                        } label: {
+                            Image(systemName: isShowingPlainText ? "eye.slash" : "eye")
+                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .help(isShowingPlainText ? "隐藏明文" : "显示明文")
+                    }
+
+                    if let err = session.passwordPromptErrorMessage {
+                        HStack(spacing: 4) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .font(.caption2)
+                                .foregroundStyle(.red)
+                            Text(err)
+                                .font(.caption)
+                                .foregroundStyle(.red)
+                        }
                     }
                 }
             }
+            .padding(20)
 
-            HStack {
+            Divider()
+
+            HStack(spacing: 10) {
+                Spacer()
+
                 Button("取消") {
                     session.cancelPasswordPrompt()
                 }
+                .buttonStyle(.bordered)
                 .keyboardShortcut(.cancelAction)
-
-                Spacer()
 
                 Button("解锁并打开") {
                     submit()
@@ -79,15 +88,19 @@ public struct ArchivePasswordPromptView: View {
                 .keyboardShortcut(.defaultAction)
                 .disabled(passwordText.isEmpty)
             }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+            .background(Color(NSColor.windowBackgroundColor))
         }
-        .padding(22)
         .frame(width: 420)
+        .background(Color(NSColor.windowBackgroundColor))
         .onAppear {
             isFieldFocused = true
         }
     }
 
     private func submit() {
+        guard !passwordText.isEmpty else { return }
         let pwd = passwordText
         session.submitPassword(pwd)
     }

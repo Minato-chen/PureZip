@@ -120,11 +120,10 @@ public final class BatchExtractionManager: ObservableObject {
                         shouldRemove: excludeAux ? nil : { _ in false }
                     )
                     var collisionIndex = DestinationCollisionIndex()
-                    _ = try FinderExtractionPublisher.publishMergingContents(
-                        using: manifest,
+                    _ = try ArchiveBrowsingSession.publishWithConfiguredConflictPolicy(
+                        manifest: manifest,
                         to: targetDir,
-                        collisionIndex: &collisionIndex,
-                        directoryConflictPolicy: .rename
+                        collisionIndex: &collisionIndex
                     )
 
                     item.destinationFolder = targetDir

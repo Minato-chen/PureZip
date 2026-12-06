@@ -2,11 +2,11 @@ import AppKit
 import SwiftUI
 import ArchiveCore
 
-/// Manages a native standalone, movable Settings window on macOS,
-/// replacing modal attached sheets so the user can drag it around freely.
+/// Manages a native standalone macOS Settings window with standard titlebar chrome.
 @MainActor
 public final class SettingsWindowController: NSObject, NSWindowDelegate {
     public static let shared = SettingsWindowController()
+    public static let settingsWindowIdentifier = NSUserInterfaceItemIdentifier("com.minato.purezip.settingsWindow")
 
     private var window: NSWindow?
 
@@ -15,23 +15,29 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
     }
 
     public func show(session: ArchiveBrowsingSession) {
+        NSApp.unhide(nil)
+        NSApp.activate(ignoringOtherApps: true)
         if let win = window {
+            if win.isMiniaturized {
+                win.deminiaturize(nil)
+            }
             win.makeKeyAndOrderFront(nil)
-            NSApp.activate(ignoringOtherApps: true)
+            win.orderFrontRegardless()
             PureZipPreferences.shared.syncAppearance()
             return
         }
 
         let win = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 840, height: 640),
-            styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
+            contentRect: NSRect(x: 0, y: 0, width: 660, height: 520),
+            styleMask: [.titled, .closable, .miniaturizable],
             backing: .buffered,
             defer: false
         )
-        win.title = "PureZip 偏好设置"
-        win.titleVisibility = .hidden
-        win.titlebarAppearsTransparent = true
-        win.isMovableByWindowBackground = true
+        win.identifier = Self.settingsWindowIdentifier
+        win.title = L10n.t("PureZip 设置")
+        win.titleVisibility = .visible
+        win.titlebarAppearsTransparent = false
+        win.isMovableByWindowBackground = false
         win.isReleasedWhenClosed = false
         win.delegate = self
         win.center()
@@ -42,7 +48,7 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
         PureZipPreferences.shared.syncAppearance()
 
         win.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        win.orderFrontRegardless()
     }
 
     public func close() {
@@ -59,7 +65,6 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
     }
 
     public func windowWillClose(_ notification: Notification) {
-        // Kept in memory for instant re-opening
         DockIconManager.shared.scheduleEvaluation()
     }
 }

@@ -46,11 +46,7 @@ public final class QuickLookPreviewController: NSObject, QLPreviewPanelDataSourc
         session.statusMessage = "正在准备「\(entry.name)」的系统快速预览..."
 
         do {
-            let fileURL = try await PreviewArtifactCache.shared.sharedExtractedFile(
-                for: entry,
-                in: archiveURL,
-                broker: session.broker
-            )
+            let fileURL = try await session.resolvePreviewFileURL(for: entry)
 
             self.currentPreviewURL = fileURL
             self.currentEntry = entry

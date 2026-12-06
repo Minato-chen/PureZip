@@ -197,7 +197,8 @@ public final class MediaPreviewExtractor: Sendable {
         generator.requestedTimeToleranceAfter = CMTime(seconds: tolerance, preferredTimescale: 600)
 
         guard totalSeconds > 0 else {
-            if let cgImage = try? generator.copyCGImage(at: .zero, actualTime: nil) {
+            if let result = try? await generator.image(at: .zero) {
+                let cgImage = result.image
                 return [NSImage(cgImage: cgImage, size: NSSize(width: cgImage.width, height: cgImage.height))]
             }
             return []
@@ -216,7 +217,8 @@ public final class MediaPreviewExtractor: Sendable {
         for pct in percentages.prefix(max(1, count)) {
             if Task.isCancelled { break }
             let time = CMTime(seconds: totalSeconds * pct, preferredTimescale: 600)
-            if let cgImage = try? generator.copyCGImage(at: time, actualTime: nil) {
+            if let result = try? await generator.image(at: time) {
+                let cgImage = result.image
                 images.append(NSImage(cgImage: cgImage, size: NSSize(width: cgImage.width, height: cgImage.height)))
             }
         }

@@ -5,7 +5,7 @@ import ArchiveCore
 public struct BSDTarEngine: ArchiveEngine {
     public let id: String = "bsdtar"
     public let supportedFormats: Set<ArchiveFormat> = [
-        .tar, .gzip, .bzip2, .xz, .iso, .cpio, .pkg, .cab, .lha
+        .tar, .lzip, .gzip, .bzip2, .xz, .iso, .cpio, .pkg, .cab, .lha
     ]
     public let executableURL: URL
 
@@ -17,6 +17,8 @@ public struct BSDTarEngine: ArchiveEngine {
         switch format {
         case .tar:
             return [.list, .extract, .create, .update, .test]
+        case .lzip:
+            return [.list, .extract, .create, .test]
         case .gzip, .bzip2, .xz, .iso, .cpio, .pkg, .cab, .lha:
             return [.list, .extract, .test]
         default:
@@ -176,11 +178,11 @@ public struct BSDTarEngine: ArchiveEngine {
         )
         let lower = destination.lastPathComponent.lowercased()
         var args: [String] = ["-cf"]
-        if lower.hasSuffix(".tar.gz") || lower.hasSuffix(".tgz") {
+        if lower.contains(".tar.gz") || lower.contains(".tgz") {
             args = ["-czf", destination.path]
-        } else if lower.hasSuffix(".tar.bz2") || lower.hasSuffix(".tbz2") {
+        } else if lower.contains(".tar.bz2") || lower.contains(".tbz2") {
             args = ["-cjf", destination.path]
-        } else if lower.hasSuffix(".tar.xz") || lower.hasSuffix(".txz") {
+        } else if lower.contains(".tar.xz") || lower.contains(".txz") {
             args = ["-cJf", destination.path]
         } else {
             args = ["-cf", destination.path]

@@ -2,62 +2,33 @@ import AppKit
 import SwiftUI
 
 public enum PureZipIcons {
-    /// Generates the crisp monochrome template icon for the macOS Menu Bar matching the in-app "shippingbox.fill" logo
+    /// Generates the crisp monochrome template icon for the macOS Menu Bar (C-3: solid rounded square with Z cutout).
     public static var menuBarPureShelfIcon: NSImage {
-        if let sym = NSImage(systemSymbolName: "shippingbox.fill", accessibilityDescription: "PureZip") {
-            let conf = NSImage.SymbolConfiguration(pointSize: 14.5, weight: .medium)
-            let configured = sym.withSymbolConfiguration(conf) ?? sym
-            configured.isTemplate = true
-            return configured
-        }
-
         let size = NSSize(width: 18, height: 18)
-        let img = NSImage(size: size, flipped: false) { rect in
-            let strokeColor = NSColor.black
-            strokeColor.setStroke()
-            strokeColor.setFill()
+        let img = NSImage(size: size, flipped: true) { _ in
+            NSColor.black.setFill()
 
-            // Outer isometric hexagon outline
             let path = NSBezierPath()
-            path.lineWidth = 1.3
-            path.lineCapStyle = .round
-            path.lineJoinStyle = .round
+            path.appendRoundedRect(NSRect(x: 2.0, y: 2.0, width: 14.0, height: 14.0), xRadius: 2.2, yRadius: 2.2)
 
-            let top = NSPoint(x: 9.0, y: 15.5)
-            let rightTop = NSPoint(x: 15.2, y: 12.0)
-            let rightBottom = NSPoint(x: 15.2, y: 5.5)
-            let bottom = NSPoint(x: 9.0, y: 2.0)
-            let leftBottom = NSPoint(x: 2.8, y: 5.5)
-            let leftTop = NSPoint(x: 2.8, y: 12.0)
-            let center = NSPoint(x: 9.0, y: 8.8)
-
-            path.move(to: top)
-            path.line(to: rightTop)
-            path.line(to: rightBottom)
-            path.line(to: bottom)
-            path.line(to: leftBottom)
-            path.line(to: leftTop)
+            path.move(to: NSPoint(x: 5.5, y: 5.1))
+            path.curve(to: NSPoint(x: 4.5, y: 6.1), controlPoint1: NSPoint(x: 4.9, y: 5.1), controlPoint2: NSPoint(x: 4.5, y: 5.5))
+            path.curve(to: NSPoint(x: 5.5, y: 7.1), controlPoint1: NSPoint(x: 4.5, y: 6.7), controlPoint2: NSPoint(x: 4.9, y: 7.1))
+            path.line(to: NSPoint(x: 10.0, y: 7.1))
+            path.line(to: NSPoint(x: 4.9, y: 11.4))
+            path.curve(to: NSPoint(x: 4.8, y: 12.7), controlPoint1: NSPoint(x: 4.5, y: 11.7), controlPoint2: NSPoint(x: 4.5, y: 12.3))
+            path.curve(to: NSPoint(x: 5.6, y: 13.0), controlPoint1: NSPoint(x: 5.0, y: 12.9), controlPoint2: NSPoint(x: 5.3, y: 13.0))
+            path.line(to: NSPoint(x: 12.5, y: 13.0))
+            path.curve(to: NSPoint(x: 13.5, y: 12.0), controlPoint1: NSPoint(x: 13.1, y: 13.0), controlPoint2: NSPoint(x: 13.5, y: 12.6))
+            path.curve(to: NSPoint(x: 12.5, y: 11.0), controlPoint1: NSPoint(x: 13.5, y: 11.4), controlPoint2: NSPoint(x: 13.1, y: 11.0))
+            path.line(to: NSPoint(x: 8.0, y: 11.0))
+            path.line(to: NSPoint(x: 13.1, y: 6.7))
+            path.curve(to: NSPoint(x: 13.2, y: 5.4), controlPoint1: NSPoint(x: 13.5, y: 6.4), controlPoint2: NSPoint(x: 13.5, y: 5.8))
+            path.curve(to: NSPoint(x: 12.4, y: 5.1), controlPoint1: NSPoint(x: 13.0, y: 5.2), controlPoint2: NSPoint(x: 12.7, y: 5.1))
             path.close()
-            path.stroke()
 
-            // Inner Y lines separating the 3 isometric facets
-            let inner = NSBezierPath()
-            inner.lineWidth = 1.2
-            inner.lineCapStyle = .round
-            inner.lineJoinStyle = .round
-
-            inner.move(to: center)
-            inner.line(to: top)
-            inner.move(to: center)
-            inner.line(to: leftBottom)
-            inner.move(to: center)
-            inner.line(to: rightBottom)
-            inner.stroke()
-
-            // Subtle dot on the top facet
-            let dot = NSBezierPath(ovalIn: NSRect(x: 8.1, y: 11.2, width: 1.8, height: 1.8))
-            dot.fill()
-
+            path.windingRule = .evenOdd
+            path.fill()
             return true
         }
         img.isTemplate = true

@@ -117,7 +117,7 @@ public struct ArchiveFormatDescriptor: Codable, Sendable, Hashable, Identifiable
             displayName: "POSIX TAR Archive",
             extensions: ["tar", "tgz", "tbz2", "txz"],
             tier: .complete,
-            capabilities: [.list, .extract, .create, .update, .test]
+            capabilities: [.list, .extract, .create, .test]
         ),
         .gzip: ArchiveFormatDescriptor(
             format: .gzip,

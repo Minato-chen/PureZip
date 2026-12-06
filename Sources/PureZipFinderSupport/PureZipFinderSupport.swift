@@ -481,14 +481,18 @@ public enum FinderExtractionPublisher {
         case rename
         case merge
         case replace
+        case skip
     }
 
     public struct ExtractionConflictReport: Sendable, Equatable {
         public let directoryNames: [String]
-        public var requiresDecision: Bool { !directoryNames.isEmpty }
+        public let fileNames: [String]
+        public var allConflictingNames: [String] { directoryNames + fileNames }
+        public var requiresDecision: Bool { !directoryNames.isEmpty || !fileNames.isEmpty }
 
-        public init(directoryNames: [String]) {
+        public init(directoryNames: [String], fileNames: [String] = []) {
             self.directoryNames = directoryNames
+            self.fileNames = fileNames
         }
     }
 
@@ -498,54 +502,93 @@ public enum FinderExtractionPublisher {
         collisionIndex: inout DestinationCollisionIndex,
         fileManager: FileManager = .default
     ) throws -> ExtractionConflictReport {
-        var conflicts: [String] = []
-        for node in manifest.topLevelNodes where node.kind == .directory {
+        var dirConflicts: [String] = []
+        var fileConflicts: [String] = []
+        for node in manifest.topLevelNodes {
             if let existing = try collisionIndex.existingItem(named: node.name, in: destination) {
                 var isDir: ObjCBool = false
                 if fileManager.fileExists(atPath: existing.path, isDirectory: &isDir), isDir.boolValue {
-                    conflicts.append(node.name)
+                    dirConflicts.append(node.name)
+                } else {
+                    fileConflicts.append(node.name)
                 }
             }
         }
-        return ExtractionConflictReport(directoryNames: conflicts)
+        return ExtractionConflictReport(directoryNames: dirConflicts, fileNames: fileConflicts)
     }
 
-    /// Smart extraction publishing:
-    /// - If the manifest has a single top-level item, moves that single item directly into `destination`
-    ///   (avoiding double-nested folders).
-    /// - If the manifest has multiple top-level items and `enclosingFolderName` is provided, wraps them
-    ///   in a collision-free folder named `enclosingFolderName`.
-    /// - Otherwise moves/merges each top-level item according to `directoryConflictPolicy`.
+    /// Smart extraction publishing with unified file + directory conflict resolution.
     public static func publishMergingContents(
         using manifest: ExtractionFinalizationManifest,
         to destination: URL,
         collisionIndex: inout DestinationCollisionIndex,
         fileManager: FileManager = .default,
-        directoryConflictPolicy: DirectoryConflictPolicy = .rename
+        directoryConflictPolicy: DirectoryConflictPolicy = .rename,
+        resolveConflict: ((String, Bool) -> DirectoryConflictPolicy?)? = nil
     ) throws -> [URL] {
         try fileManager.createDirectory(at: destination, withIntermediateDirectories: true)
         var publishedURLs: [URL] = []
 
         for node in manifest.topLevelNodes {
             let proposed = destination.appendingPathComponent(node.name)
+            let existingURL = try collisionIndex.existingItem(named: node.name, in: destination)
 
-            if node.kind == .directory,
-               try collisionIndex.existingItem(named: node.name, in: destination) != nil {
-                switch directoryConflictPolicy {
+            if let existing = existingURL {
+                var existingIsDir: ObjCBool = false
+                let existsOnDisk = fileManager.fileExists(atPath: existing.path, isDirectory: &existingIsDir)
+                let isDirConflict = node.kind == .directory && existsOnDisk && existingIsDir.boolValue
+
+                let effectivePolicy: DirectoryConflictPolicy
+                if let resolver = resolveConflict {
+                    guard let chosen = resolver(node.name, isDirConflict) else {
+                        // User cancelled remaining extraction
+                        break
+                    }
+                    effectivePolicy = chosen
+                } else {
+                    effectivePolicy = directoryConflictPolicy
+                }
+
+                switch effectivePolicy {
                 case .rename:
                     let freeURL = try collisionIndex.collisionFreeDestination(for: proposed)
                     try fileManager.moveItem(at: node.sourceURL, to: freeURL)
                     publishedURLs.append(freeURL)
+                case .skip:
+                    continue
                 case .replace:
-                    if fileManager.fileExists(atPath: proposed.path) {
-                        try fileManager.removeItem(at: proposed)
+                    if isDirConflict {
+                        try mergeDirectory(
+                            from: node.sourceURL,
+                            into: existing,
+                            collisionIndex: &collisionIndex,
+                            fileManager: fileManager,
+                            fileConflictPolicy: .replace
+                        )
+                        publishedURLs.append(existing)
+                    } else {
+                        if existsOnDisk {
+                            try fileManager.removeItem(at: existing)
+                        }
+                        try fileManager.moveItem(at: node.sourceURL, to: proposed)
+                        collisionIndex.reserve(proposed)
+                        publishedURLs.append(proposed)
                     }
-                    try fileManager.moveItem(at: node.sourceURL, to: proposed)
-                    collisionIndex.reserve(proposed)
-                    publishedURLs.append(proposed)
                 case .merge:
-                    try mergeDirectory(from: node.sourceURL, into: proposed, collisionIndex: &collisionIndex, fileManager: fileManager)
-                    publishedURLs.append(proposed)
+                    if isDirConflict {
+                        try mergeDirectory(
+                            from: node.sourceURL,
+                            into: existing,
+                            collisionIndex: &collisionIndex,
+                            fileManager: fileManager,
+                            fileConflictPolicy: .rename
+                        )
+                        publishedURLs.append(existing)
+                    } else {
+                        let freeURL = try collisionIndex.collisionFreeDestination(for: proposed)
+                        try fileManager.moveItem(at: node.sourceURL, to: freeURL)
+                        publishedURLs.append(freeURL)
+                    }
                 }
             } else {
                 let freeURL = try collisionIndex.collisionFreeDestination(for: proposed)
@@ -588,7 +631,8 @@ public enum FinderExtractionPublisher {
         from sourceDir: URL,
         into targetDir: URL,
         collisionIndex: inout DestinationCollisionIndex,
-        fileManager: FileManager
+        fileManager: FileManager,
+        fileConflictPolicy: DirectoryConflictPolicy = .rename
     ) throws {
         try fileManager.createDirectory(at: targetDir, withIntermediateDirectories: true)
         let children = try fileManager.contentsOfDirectory(at: sourceDir, includingPropertiesForKeys: [.isDirectoryKey])
@@ -601,10 +645,26 @@ public enum FinderExtractionPublisher {
             let destExists = fileManager.fileExists(atPath: destChild.path, isDirectory: &isDestDir)
 
             if childExists && destExists && isChildDir.boolValue && isDestDir.boolValue {
-                try mergeDirectory(from: child, into: destChild, collisionIndex: &collisionIndex, fileManager: fileManager)
+                try mergeDirectory(
+                    from: child,
+                    into: destChild,
+                    collisionIndex: &collisionIndex,
+                    fileManager: fileManager,
+                    fileConflictPolicy: fileConflictPolicy
+                )
+            } else if destExists {
+                switch fileConflictPolicy {
+                case .replace:
+                    try fileManager.removeItem(at: destChild)
+                    try fileManager.moveItem(at: child, to: destChild)
+                case .skip:
+                    continue
+                case .rename, .merge:
+                    let freeURL = try collisionIndex.collisionFreeDestination(for: destChild)
+                    try fileManager.moveItem(at: child, to: freeURL)
+                }
             } else {
-                let freeURL = try collisionIndex.collisionFreeDestination(for: destChild)
-                try fileManager.moveItem(at: child, to: freeURL)
+                try fileManager.moveItem(at: child, to: destChild)
             }
         }
     }
