@@ -6,10 +6,19 @@ cd "$ROOT_DIR"
 
 export DEVELOPER_DIR="/Applications/Xcode.app/Contents/Developer"
 
-echo "==> [1/4] Compiling Swift targets (PureZipApp, PureZipFinderSync, PureZipQuickLook, purezip-cli)..."
-swift build
+BUILD_CONFIG="release"
+RUN_AFTER_BUILD=false
+for arg in "$@"; do
+    case "$arg" in
+        --debug) BUILD_CONFIG="debug" ;;
+        --run) RUN_AFTER_BUILD=true ;;
+    esac
+done
 
-BIN_DIR="$(swift build --show-bin-path)"
+echo "==> [1/4] Compiling Swift targets ($BUILD_CONFIG: PureZipApp, PureZipFinderSync, PureZipQuickLook, purezip-cli)..."
+swift build -c "$BUILD_CONFIG"
+
+BIN_DIR="$(swift build -c "$BUILD_CONFIG" --show-bin-path)"
 APP_BUNDLE="$ROOT_DIR/dist/PureZip.app"
 CONTENTS="$APP_BUNDLE/Contents"
 MACOS_DIR="$CONTENTS/MacOS"
@@ -74,9 +83,9 @@ cat > "$FINDER_APPEX/Contents/Info.plist" <<'EOF'
     <key>CFBundlePackageType</key>
     <string>XPC!</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.1.2</string>
+    <string>2.0.0</string>
     <key>CFBundleVersion</key>
-    <string>260</string>
+    <string>270</string>
     <key>NSExtension</key>
     <dict>
         <key>NSExtensionPointIdentifier</key>
@@ -107,9 +116,9 @@ cat > "$QL_APPEX/Contents/Info.plist" <<'EOF'
     <key>CFBundlePackageType</key>
     <string>XPC!</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.1.2</string>
+    <string>2.0.0</string>
     <key>CFBundleVersion</key>
-    <string>260</string>
+    <string>270</string>
     <key>NSExtension</key>
     <dict>
         <key>NSExtensionAttributes</key>
@@ -150,7 +159,7 @@ cp -R "$APP_BUNDLE" "/Applications/PureZip.app"
 touch "/Applications/PureZip.app"
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f -R -trusted "/Applications/PureZip.app"
 
-if [[ "${1:-}" == "--run" ]]; then
+if [[ "$RUN_AFTER_BUILD" == true ]]; then
     echo "==> Launching /Applications/PureZip.app ..."
     open "/Applications/PureZip.app"
 fi

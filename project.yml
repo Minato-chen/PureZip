@@ -17,8 +17,8 @@ settings:
     CODE_SIGN_IDENTITY: "-"
     ENABLE_DEBUG_DYLIB: NO
     GENERATE_INFOPLIST_FILE: YES
-    CURRENT_PROJECT_VERSION: "255"
-    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "270"
+    MARKETING_VERSION: "2.0.0"
 
 targets:
   ArchiveCore:
@@ -83,13 +83,12 @@ targets:
       - target: PureZipFinderSupport
       - framework: FinderSync.framework
       - framework: AppKit.framework
-    info:
-      path: Support/PureZipFinderSync-Info.plist
     settings:
       base:
         PRODUCT_NAME: PureZipFinderSync
         PRODUCT_BUNDLE_IDENTIFIER: com.minato.purezip.FinderSync
         GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Support/PureZipFinderSync-Info.plist
         ENABLE_PREVIEWS: NO
         SKIP_INSTALL: YES
         LD_RUNPATH_SEARCH_PATHS:
@@ -108,13 +107,12 @@ targets:
       - framework: Quartz.framework
       - framework: QuickLookUI.framework
       - framework: AppKit.framework
-    info:
-      path: Support/PureZipQuickLook-Info.plist
     settings:
       base:
         PRODUCT_NAME: PureZipQuickLook
         PRODUCT_BUNDLE_IDENTIFIER: com.minato.purezip.QuickLook
         GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Support/PureZipQuickLook-Info.plist
         ENABLE_PREVIEWS: NO
         SKIP_INSTALL: YES
         LD_RUNPATH_SEARCH_PATHS:
@@ -158,8 +156,6 @@ targets:
         embed: true
       - target: purezip-cli
         embed: true
-    info:
-      path: Support/PureZip-Info.plist
     settings:
       base:
         PRODUCT_NAME: PureZip
