@@ -117,7 +117,10 @@ public final class PreviewViewController: NSViewController, QLPreviewingControll
 }
 
 @_silgen_name("NSExtensionMain")
-func NSExtensionMain() -> Int32
+func NSExtensionMain(
+    _ argc: Int32,
+    _ argv: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>
+) -> Int32
 
 @main
 struct PureZipQuickLookMain {
@@ -126,6 +129,6 @@ struct PureZipQuickLookMain {
             print("PureZipQuickLook extension binary ready (principal class: PureZipQuickLook.PreviewViewController)")
             return
         }
-        _ = NSExtensionMain()
+        _ = NSExtensionMain(CommandLine.argc, CommandLine.unsafeArgv)
     }
 }

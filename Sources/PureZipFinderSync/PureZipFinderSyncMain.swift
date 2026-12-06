@@ -284,7 +284,10 @@ public final class FinderSync: FIFinderSync {
 }
 
 @_silgen_name("NSExtensionMain")
-func NSExtensionMain() -> Int32
+func NSExtensionMain(
+    _ argc: Int32,
+    _ argv: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>
+) -> Int32
 
 @main
 struct PureZipFinderSyncMain {
@@ -294,6 +297,6 @@ struct PureZipFinderSyncMain {
             print("PureZipFinderSync extension binary ready (principal class: FinderSync)")
             return
         }
-        _ = NSExtensionMain()
+        _ = NSExtensionMain(CommandLine.argc, CommandLine.unsafeArgv)
     }
 }
