@@ -2,8 +2,7 @@ import AppKit
 import SwiftUI
 import ArchiveCore
 
-/// Manages a native standalone, movable Settings window on macOS,
-/// replacing modal attached sheets so the user can drag it around freely.
+/// Manages a native standalone macOS Settings window with standard titlebar chrome.
 @MainActor
 public final class SettingsWindowController: NSObject, NSWindowDelegate {
     public static let shared = SettingsWindowController()
@@ -23,15 +22,15 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
         }
 
         let win = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 840, height: 640),
-            styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
+            contentRect: NSRect(x: 0, y: 0, width: 720, height: 580),
+            styleMask: [.titled, .closable, .miniaturizable],
             backing: .buffered,
             defer: false
         )
-        win.title = "PureZip 偏好设置"
-        win.titleVisibility = .hidden
-        win.titlebarAppearsTransparent = true
-        win.isMovableByWindowBackground = true
+        win.title = L10n.t("PureZip 设置")
+        win.titleVisibility = .visible
+        win.titlebarAppearsTransparent = false
+        win.isMovableByWindowBackground = false
         win.isReleasedWhenClosed = false
         win.delegate = self
         win.center()
@@ -59,7 +58,6 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
     }
 
     public func windowWillClose(_ notification: Notification) {
-        // Kept in memory for instant re-opening
         DockIconManager.shared.scheduleEvaluation()
     }
 }

@@ -144,7 +144,7 @@ public final class ArchiveBrowsingSession: ObservableObject {
     // Creation Sheet Trigger
     @Published public var creationSources: [URL]? = nil
     @Published public var isShowingSettings: Bool = false
-    @Published public var selectedSettingsTab: SettingsView.SettingsTab = .pureShelf
+    @Published public var selectedSettingsTab: SettingsView.SettingsTab = .general
 
     // Password Prompt
     @Published public var currentArchivePassword: String? = nil
@@ -194,7 +194,7 @@ public final class ArchiveBrowsingSession: ObservableObject {
         }
     }
 
-    public func openSettings(tab: SettingsView.SettingsTab = .pureShelf) {
+    public func openSettings(tab: SettingsView.SettingsTab = .general) {
         self.selectedSettingsTab = tab
         SettingsWindowController.shared.show(session: self)
     }

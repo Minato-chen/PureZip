@@ -3,8 +3,6 @@ import SwiftUI
 import ArchiveCore
 
 /// Interactive modal sheet for reviewing and fixing Windows-incompatible filenames before compression.
-/// Allows users to review Windows incompatible filenames (DOS devices, trailing dots/spaces, illegal chars),
-/// customize their names for the archive, restore suggestions, and compress without altering disk files.
 public struct WindowsCompatibilityFixSheetView: View {
     @ObservedObject var model: ArchiveCreationViewModel
     let onCancel: () -> Void
@@ -21,168 +19,111 @@ public struct WindowsCompatibilityFixSheetView: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            // Header
-            HStack(alignment: .top, spacing: 12) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(Color.orange.opacity(0.14))
-                        .frame(width: 36, height: 36)
+        VStack(spacing: 0) {
+            HStack(alignment: .center, spacing: 12) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.system(size: 20))
+                    .foregroundStyle(.orange)
 
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.system(size: 18, weight: .bold))
-                        .foregroundStyle(Color.orange)
-                }
-
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text("修正不兼容文件名")
-                        .font(.system(size: 16, weight: .bold))
+                        .font(.system(size: 14.5, weight: .bold))
                         .foregroundStyle(.primary)
 
-                    Text("以下文件名在 Windows 中可能无法正常使用。请检查或修改建议名称。")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-                }
-
-                Spacer()
-            }
-
-            // Subheader: Count badge & Restore Button
-            HStack {
-                Text("待确认：\(model.compatibilityIssues.count)个文件名")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.secondary)
-
-                Spacer()
-
-                Button {
-                    model.restoreAllSuggestions()
-                } label: {
-                    Text("恢复全部建议")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(Color(red: 0.05, green: 0.48, blue: 0.98))
-                }
-                .buttonStyle(.plain)
-            }
-            .padding(.top, 2)
-
-            // Scrollable List of Incompatible Filename Cards
-            ScrollView(.vertical, showsIndicators: true) {
-                VStack(spacing: 10) {
-                    ForEach(model.compatibilityIssues) { issue in
-                        compatibilityCard(for: issue)
-                    }
-                }
-                .padding(.trailing, 2)
-            }
-            .frame(maxHeight: 340)
-
-            Divider()
-                .opacity(0.6)
-
-            // Footer
-            HStack(spacing: 12) {
-                // Info label
-                HStack(spacing: 5) {
-                    Image(systemName: "info.circle")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-
-                    Text("只会修改压缩包内的名称，源文件不受影响。")
+                    Text("以下文件名在 Windows 中可能无法正常使用，请检查或修改建议名称。")
                         .font(.system(size: 11.5))
                         .foregroundStyle(.secondary)
                 }
 
                 Spacer()
 
-                // Back Button
-                Button {
-                    onCancel()
-                } label: {
-                    Text("← 回到创建设置")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.primary)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 7)
-                        .background(Color(NSColor.controlBackgroundColor))
-                        .cornerRadius(7)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 7)
-                                .stroke(Color(NSColor.separatorColor).opacity(0.4), lineWidth: 1)
-                        )
+                Button("恢复全部建议") {
+                    model.restoreAllSuggestions()
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 14)
 
-                // Confirm and Continue Button
-                Button {
-                    onConfirm()
-                } label: {
-                    Text("→ 使用这些名称并继续")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 7)
-                        .background(
-                            LinearGradient(
-                                colors: [Color(red: 0.22, green: 0.62, blue: 1.0), Color(red: 0.05, green: 0.48, blue: 0.98)],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                        .clipShape(Capsule())
-                        .shadow(color: Color(red: 0.05, green: 0.48, blue: 0.98).opacity(0.35), radius: 5, y: 1.5)
+            Divider()
+
+            VStack(alignment: .leading, spacing: 10) {
+                Text("待确认：\(model.compatibilityIssues.count) 个文件名")
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(.secondary)
+
+                ScrollView(.vertical, showsIndicators: true) {
+                    VStack(spacing: 8) {
+                        ForEach(model.compatibilityIssues) { issue in
+                            compatibilityCard(for: issue)
+                        }
+                    }
+                    .padding(.trailing, 2)
                 }
-                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 14)
+
+            Divider()
+
+            HStack(spacing: 10) {
+                Label("只会修改压缩包内的名称，源文件不受影响。", systemImage: "info.circle")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+
+                Spacer()
+
+                Button("回到创建设置") {
+                    onCancel()
+                }
+                .buttonStyle(.bordered)
+                .keyboardShortcut(.cancelAction)
+
+                Button("使用这些名称并继续") {
+                    onConfirm()
+                }
+                .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
             }
-            .padding(.top, 4)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+            .background(Color(NSColor.windowBackgroundColor))
         }
-        .padding(20)
-        .frame(width: 580, height: 490)
+        .frame(width: 580, height: 480)
         .background(Color(NSColor.windowBackgroundColor))
     }
 
     @ViewBuilder
     private func compatibilityCard(for issue: ArchiveCreationPurpose.WindowsCompatibilityIssue) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
-            // Row 1: Original Path inside archive
+        VStack(alignment: .leading, spacing: 6) {
             Text(issue.originalPath)
-                .font(.system(size: 12.5, weight: .semibold, design: .monospaced))
+                .font(.system(size: 12, weight: .semibold, design: .monospaced))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
                 .truncationMode(.middle)
 
-            // Row 2: Incompatibility Reason
             Text(issue.reasonDescription)
-                .font(.system(size: 11.5))
+                .font(.system(size: 11))
                 .foregroundStyle(.secondary)
 
-            // Row 3: New Name input
             HStack(spacing: 8) {
                 Text("新名称")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(.secondary)
                     .frame(width: 42, alignment: .leading)
 
                 TextField("", text: binding(for: issue))
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 12.5, weight: .medium))
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 5)
-                    .background(Color(NSColor.textBackgroundColor))
-                    .cornerRadius(6)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 6)
-                            .stroke(Color(NSColor.separatorColor).opacity(0.5), lineWidth: 1)
-                    )
+                    .textFieldStyle(.roundedBorder)
+                    .font(.system(size: 12))
             }
         }
         .padding(12)
         .background(Color(NSColor.controlBackgroundColor))
-        .cornerRadius(9)
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 9)
-                .stroke(Color(NSColor.separatorColor).opacity(0.35), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .stroke(Color(NSColor.separatorColor).opacity(0.45), lineWidth: 0.5)
         )
     }
 

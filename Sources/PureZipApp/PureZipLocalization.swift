@@ -64,7 +64,12 @@ public final class PureZipLocalization: ObservableObject {
     // MARK: - English Translation Catalog
     private static let englishDictionary: [String: String] = [
         // Tabs
+        "PureZip 设置": "PureZip Settings",
         "通用": "General",
+        "压缩与解压": "Archive",
+        "浏览与浮窗": "Browsing",
+        "托盘与动作": "Shelf & Actions",
+        "扩展与关联": "Extensions",
         "压缩": "Compression",
         "解压": "Extraction",
         "Pure Desk": "Pure Desk",

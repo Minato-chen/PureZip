@@ -331,7 +331,7 @@ public final class PureZipStatusItemController: NSObject, NSMenuDelegate, NSPopo
     }
 
     @objc private func openSettingsAction() {
-        session.openSettings(tab: .pureShelf)
+        session.openSettings(tab: .shelfActions)
     }
 
     @objc private func clearShelfAction() {

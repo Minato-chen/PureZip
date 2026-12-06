@@ -122,11 +122,11 @@ private struct CapsuleEntryRowView: View {
                     .foregroundStyle(isSelected ? .white.opacity(0.85) : .secondary)
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
         .background(
-            RoundedRectangle(cornerRadius: 6)
-                .fill(isSelected ? Color(red: 0.88, green: 0.60, blue: 0.05) : Color.clear)
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(isSelected ? Color.accentColor : Color.clear)
         )
         .contentShape(Rectangle())
         .id(entry.id)
@@ -498,169 +498,119 @@ public struct PureZipWelcomeView: View {
     @Environment(\.colorScheme) private var colorScheme
 
     public var body: some View {
-        ZStack {
-            // Adaptive background matching Day (clean white) / Night (deep dark)
-            RadialGradient(
-                colors: colorScheme == .dark
-                    ? [Color(red: 0.14, green: 0.14, blue: 0.16), Color(red: 0.08, green: 0.08, blue: 0.10)]
-                    : [Color.white, Color(white: 0.93)],
-                center: .center,
-                startRadius: 40,
-                endRadius: 450
-            )
-            .ignoresSafeArea()
+        VStack(spacing: 0) {
+            // Native-proportioned unified header aligned with macOS traffic lights
+            HStack(spacing: 8) {
+                Color.clear
+                    .frame(width: 66, height: 1)
 
-            VStack(spacing: 0) {
-                // Top Custom Header: Logo center, Settings gear right
-                HStack(spacing: 8) {
-                    // Traffic lights clearance area (left)
-                    Color.clear
-                        .frame(width: 50, height: 32)
-
-                    Spacer()
-
-                    PureZipBrandBadgeView("Desk", logoSize: 28)
-
-                    Spacer()
-
-                    HStack(spacing: 8) {
-                        // Pin on top toggle button
-                        Button {
-                            session.isPinnedOnTop.toggle()
-                        } label: {
-                            Image(systemName: session.isPinnedOnTop ? "pin.fill" : "pin")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(session.isPinnedOnTop ? Color(red: 0.88, green: 0.60, blue: 0.05) : .secondary)
-                                .frame(width: 30, height: 30)
-                                .background(session.isPinnedOnTop ? Color(red: 0.88, green: 0.60, blue: 0.05).opacity(0.18) : (colorScheme == .dark ? Color(white: 0.22) : Color.white))
-                                .clipShape(Circle())
-                                .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.3 : 0.08), radius: 3, y: 1)
-                        }
-                        .buttonStyle(.plain)
-                        .help(session.isPinnedOnTop ? "取消窗口置顶" : "置顶当前窗口")
-
-                        Button {
-                            session.openSettings(tab: .general)
-                        } label: {
-                            Image(systemName: "gearshape")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(.secondary)
-                                .frame(width: 30, height: 30)
-                                .background(colorScheme == .dark ? Color(white: 0.22) : Color.white)
-                                .clipShape(Circle())
-                                .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.3 : 0.08), radius: 3, y: 1)
-                        }
-                        .buttonStyle(.plain)
-                        .help("偏好设置")
-                    }
-                    .frame(minWidth: 50, alignment: .trailing)
-                }
-                .padding(.horizontal, 18)
-                .padding(.top, 24)
+                Text("PureZip")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.primary)
 
                 Spacer()
 
-                // Center Welcome Artwork & Actions
-                VStack(spacing: 12) {
-                    Image(systemName: "tray.and.arrow.down")
-                        .font(.system(size: 64, weight: .ultraLight))
-                        .foregroundStyle(colorScheme == .dark ? Color(white: 0.45) : Color(white: 0.60))
+                HStack(spacing: 4) {
+                    Button {
+                        session.isPinnedOnTop.toggle()
+                    } label: {
+                        Image(systemName: session.isPinnedOnTop ? "pin.fill" : "pin")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(session.isPinnedOnTop ? Color.accentColor : .secondary)
+                            .frame(width: 26, height: 26)
+                            .background(
+                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    .fill(session.isPinnedOnTop ? Color.accentColor.opacity(0.14) : Color.clear)
+                            )
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(session.isPinnedOnTop ? "取消窗口置顶" : "置顶当前窗口")
 
-                    Text("欢迎使用 PureDesk")
-                        .font(.system(size: 26, weight: .bold))
+                    Button {
+                        session.openSettings(tab: .general)
+                    } label: {
+                        Image(systemName: "gearshape")
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 26, height: 26)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help("偏好设置")
+                }
+            }
+            .padding(.horizontal, 12)
+            .frame(height: 38)
+            .background(Color(NSColor.windowBackgroundColor))
+
+            Divider()
+
+            // Clean single-column native welcome surface (no recent archives list)
+            VStack(spacing: 16) {
+                Spacer(minLength: 12)
+
+                PureZipLogoSymbolView(size: 64)
+
+                VStack(spacing: 5) {
+                    Text("欢迎使用 PureZip")
+                        .font(.system(size: 20, weight: .bold))
                         .foregroundStyle(.primary)
 
                     Text("拖入压缩包直接浏览，或拖入文件快速打包")
-                        .font(.system(size: 13))
+                        .font(.system(size: 12.5))
                         .foregroundStyle(.secondary)
                 }
-                .padding(.bottom, 24)
 
-                // Dual Pill Action Buttons
-                HStack(spacing: 18) {
+                VStack(spacing: 8) {
+                    Image(systemName: "tray.and.arrow.down")
+                        .font(.system(size: 26, weight: .light))
+                        .foregroundStyle(.secondary)
+                    Text("将压缩包或文件拖放到此窗口")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 24)
+                .background(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(colorScheme == .dark ? Color.white.opacity(0.03) : Color.black.opacity(0.025))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(
+                            Color(NSColor.separatorColor).opacity(0.75),
+                            style: StrokeStyle(lineWidth: 1, dash: [5, 4])
+                        )
+                )
+
+                HStack(spacing: 10) {
                     Button {
                         promptOpenArchive()
                     } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "folder")
-                                .font(.system(size: 14))
-                            Text("打开压缩包")
-                                .font(.system(size: 14, weight: .medium))
-                        }
-                        .foregroundStyle(.primary)
-                        .padding(.horizontal, 24)
-                        .padding(.vertical, 11)
-                        .background(colorScheme == .dark ? Color(white: 0.22) : Color.white)
-                        .cornerRadius(22)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 22)
-                                .stroke(colorScheme == .dark ? Color.white.opacity(0.12) : Color.black.opacity(0.08), lineWidth: 1)
-                        )
-                        .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.35 : 0.06), radius: 6, y: 2)
+                        Text(L10n.t("打开压缩包"))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 3)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
 
                     Button {
                         promptCreateArchive()
                     } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "plus")
-                                .font(.system(size: 14, weight: .bold))
-                            Text("创建压缩包")
-                                .font(.system(size: 14, weight: .medium))
-                        }
+                        Text(L10n.t("创建压缩包"))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 3)
                     }
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 11)
-                    .background(
-                        LinearGradient(
-                            colors: [Color(red: 0.05, green: 0.48, blue: 0.98), Color(red: 0.02, green: 0.36, blue: 0.85)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .cornerRadius(22)
-                    .shadow(color: Color(red: 0.05, green: 0.48, blue: 0.98).opacity(0.40), radius: 8, y: 3)
-                    .buttonStyle(.plain)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
                 }
 
-                // Recent Archives Section
-                if !session.recentArchives.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Text("最近打开")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(.secondary)
-
-                            Spacer()
-
-                            Button("清除历史") {
-                                session.recentArchives.removeAll()
-                            }
-                            .buttonStyle(.plain)
-                            .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
-                        }
-                        .padding(.horizontal, 4)
-
-                        ScrollView(.vertical, showsIndicators: false) {
-                            LazyVStack(spacing: 6) {
-                                ForEach(session.recentArchives.prefix(6), id: \.self) { url in
-                                    RecentArchiveCard(url: url) {
-                                        Task { await session.openArchive(at: url) }
-                                    }
-                                }
-                            }
-                        }
-                        .frame(maxHeight: 180)
-                    }
-                    .padding(.horizontal, 40)
-                    .padding(.top, 28)
-                }
-
-                Spacer()
+                Spacer(minLength: 12)
             }
+            .padding(.horizontal, 32)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(colorScheme == .dark ? Color(NSColor.windowBackgroundColor) : Color(NSColor.textBackgroundColor))
         }
         .frame(minWidth: 380, maxWidth: .infinity, minHeight: 380, maxHeight: .infinity)
     }
@@ -700,56 +650,6 @@ public struct PureZipWelcomeView: View {
         if panel.runModal() == .OK, !panel.urls.isEmpty {
             session.creationSources = panel.urls
         }
-    }
-}
-
-// MARK: - Recent Archive Card for Pure Desk
-
-private struct RecentArchiveCard: View {
-    let url: URL
-    let onOpen: () -> Void
-    @State private var isHovered = false
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        Button(action: onOpen) {
-            HStack(spacing: 10) {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
-                    .resizable()
-                    .frame(width: 20, height: 20)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(url.lastPathComponent)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-
-                    Text(url.deletingLastPathComponent().path)
-                        .font(.system(size: 10))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                }
-
-                Spacer()
-
-                Image(systemName: "arrow.right.circle")
-                    .font(.system(size: 13))
-                    .foregroundStyle(isHovered ? Color(red: 0.05, green: 0.48, blue: 0.98) : .secondary)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .background(
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(isHovered ? (colorScheme == .dark ? Color(white: 0.22) : Color(white: 0.92)) : (colorScheme == .dark ? Color(white: 0.17) : Color.white))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 8)
-                    .stroke(colorScheme == .dark ? Color.white.opacity(0.06) : Color.black.opacity(0.05), lineWidth: 1)
-            )
-        }
-        .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
     }
 }
 
@@ -1012,38 +912,36 @@ public struct ExtractAllSplitButton: View {
 
     public var body: some View {
         HStack(spacing: 0) {
-            // Main Button: Extract to named subfolder (Default)
             Button {
                 Task { await session.extractToNamedSubfolder() }
             } label: {
-                HStack(spacing: 5) {
-                    Image(systemName: "tray.and.arrow.up")
-                        .font(.system(size: 12))
+                HStack(spacing: 4) {
                     Text("全部解压")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.system(size: 11.5, weight: .semibold))
                         .lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)
                     if showsReturnBadge {
                         Text("↩")
-                            .font(.system(size: 10, weight: .bold))
+                            .font(.system(size: 9.5, weight: .semibold))
                             .padding(.horizontal, 4)
-                            .padding(.vertical, 1)
-                            .background(colorScheme == .dark ? Color(white: 0.3) : Color(white: 0.85))
-                            .cornerRadius(3)
+                            .padding(.vertical, 0.5)
+                            .background(Color.white.opacity(0.22))
+                            .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
                     }
                 }
-                .foregroundStyle(.primary)
+                .foregroundStyle(.white)
+                .padding(.leading, 10)
+                .padding(.trailing, 7)
+                .frame(height: 24)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .help("解压到同名文件夹「\(folderStem)/」")
 
-            // Vertical subtle divider
             Rectangle()
-                .fill(Color(NSColor.separatorColor).opacity(0.45))
-                .frame(width: 1, height: 13)
-                .padding(.horizontal, 5)
+                .fill(Color.white.opacity(0.25))
+                .frame(width: 1, height: 14)
 
-            // Dropdown Menu
             Menu {
                 Button {
                     Task { await session.extractToNamedSubfolder() }
@@ -1095,14 +993,20 @@ public struct ExtractAllSplitButton: View {
             } label: {
                 Image(systemName: "chevron.down")
                     .font(.system(size: 8.5, weight: .bold))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 14, height: 18)
+                    .foregroundStyle(.white)
+                    .frame(width: 22, height: 24)
                     .contentShape(Rectangle())
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .help("选择解压方式")
         }
+        .background(Color.accentColor)
+        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .stroke(Color.black.opacity(0.10), lineWidth: 0.5)
+        )
         .fixedSize(horizontal: true, vertical: false)
     }
 }
@@ -1145,57 +1049,134 @@ public struct CapsuleArchiveWindowView: View {
     @Environment(\.colorScheme) private var colorScheme
 
     public var body: some View {
-        ZStack(alignment: .bottom) {
-            if PureZipPreferences.shared.useLiquidGlass {
+        ZStack {
+            if prefs.useLiquidGlass {
                 VisualEffectBackground(material: .sidebar, blendingMode: .behindWindow)
-                    .overlay(
-                        (colorScheme == .dark ? Color.black.opacity(0.35) : Color.white.opacity(0.40))
-                    )
+                    .overlay(colorScheme == .dark ? Color.black.opacity(0.28) : Color.white.opacity(0.45))
                     .ignoresSafeArea()
             } else {
-                (colorScheme == .dark ? Color(red: 0.14, green: 0.14, blue: 0.16) : Color(NSColor.windowBackgroundColor))
+                Color(NSColor.windowBackgroundColor)
                     .ignoresSafeArea()
             }
 
             VStack(spacing: 0) {
-                // Archive File Info Header with integrated Brand Badge (Single unified row)
-                HStack(alignment: .center, spacing: 10) {
-                    Image(systemName: session.currentDescriptor?.format == .dmg ? "externaldrive.fill" : "doc.zipper")
-                        .font(.system(size: 24, weight: .medium))
-                        .foregroundStyle(Color(red: 0.05, green: 0.48, blue: 0.98))
-                        .frame(width: 28, height: 28)
+                // Plan 1: Native unified top header aligned with traffic lights; window controls on trailing edge
+                HStack(spacing: 8) {
+                    Color.clear
+                        .frame(width: 66, height: 1)
 
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 1) {
                         Text(session.currentArchiveURL?.lastPathComponent ?? "未命名压缩包")
-                            .font(.system(size: 14, weight: .bold))
+                            .font(.system(size: 12.5, weight: .semibold))
                             .foregroundStyle(.primary)
                             .lineLimit(1)
+                            .truncationMode(.middle)
                         Text("\(session.currentDescriptor?.displayName ?? "ZIP 压缩包") · \(session.totalIndexedCount) 个项目")
-                            .font(.system(size: 11))
+                            .font(.system(size: 10.5))
                             .foregroundStyle(.secondary)
+                            .lineLimit(1)
                     }
 
-                    Spacer()
+                    Spacer(minLength: 6)
 
-                    // Brand badge: larger logo matching height of PureZip + Capsule (2 lines)
-                    PureZipBrandBadgeView("Capsule", logoSize: 28)
+                    // Window-level controls: Pin & Expand/Switch mode
+                    HStack(spacing: 3) {
+                        let useColor = prefs.useColorWindowButtons
+                        let isDMG = (session.currentDescriptor?.format == .dmg)
+
+                        Button {
+                            session.isPinnedOnTop.toggle()
+                        } label: {
+                            Image(systemName: session.isPinnedOnTop ? "pin.fill" : "pin")
+                                .font(.system(size: 11.5, weight: .medium))
+                                .foregroundStyle(
+                                    session.isPinnedOnTop
+                                        ? Color.accentColor
+                                        : (useColor ? Color.orange : .secondary)
+                                )
+                                .frame(width: 24, height: 24)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 5.5, style: .continuous)
+                                        .fill(
+                                            session.isPinnedOnTop
+                                                ? Color.accentColor.opacity(0.15)
+                                                : (useColor ? Color.orange.opacity(0.12) : Color.clear)
+                                        )
+                                )
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .help(session.isPinnedOnTop ? "取消窗口置顶" : "置顶悬浮窗")
+
+                        Button {
+                            session.toggleWindowMode()
+                        } label: {
+                            Image(systemName: isDMG
+                                ? (session.isDMGCapsuleExpanded ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                                : "arrow.up.left.and.arrow.down.right"
+                            )
+                            .font(.system(size: 11.5, weight: .medium))
+                            .foregroundStyle(useColor ? Color.accentColor : .secondary)
+                            .frame(width: 24, height: 24)
+                            .background(
+                                RoundedRectangle(cornerRadius: 5.5, style: .continuous)
+                                    .fill(useColor ? Color.accentColor.opacity(0.12) : Color.clear)
+                            )
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .help(isDMG
+                            ? (session.isDMGCapsuleExpanded ? "还原迷你窗口尺寸" : "扩大迷你窗口尺寸")
+                            : "切换至完整工作区"
+                        )
+                    }
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 28) // Clear clearance below macOS traffic lights
-                .padding(.bottom, 10)
+                .padding(.horizontal, 12)
+                .frame(height: 42)
+                .background(Color(NSColor.windowBackgroundColor).opacity(prefs.useLiquidGlass ? 0.55 : 1.0))
 
-                // Breadcrumb bar (Hidden in DMG Canvas mode)
-                if !(session.currentDescriptor?.format == .dmg && session.dmgViewMode == .canvas) {
+                Divider()
+
+                // Secondary navigation / DMG mode strip
+                if session.currentDescriptor?.format == .dmg && session.diskImagePresentation?.applicationBundleEntries.isEmpty == false && session.dmgViewMode == .canvas {
                     HStack(spacing: 8) {
-                        // Navigation controls: < ^
-                        HStack(spacing: 4) {
+                        Button {
+                            session.openCurrentDMGWithSystemMounter()
+                        } label: {
+                            Label("系统挂载", systemImage: "externaldrive.badge.plus")
+                                .font(.system(size: 11, weight: .medium))
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .help("使用系统原生方式装载此磁盘映像")
+
+                        Spacer()
+
+                        Picker("", selection: $session.dmgViewMode) {
+                            Text("画布").tag(ArchiveBrowsingSession.DMGViewMode.canvas)
+                            Text("列表").tag(ArchiveBrowsingSession.DMGViewMode.list)
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.segmented)
+                        .controlSize(.small)
+                        .frame(width: 104)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(Color(NSColor.controlBackgroundColor).opacity(prefs.useLiquidGlass ? 0.45 : 0.7))
+
+                    Divider()
+                } else {
+                    HStack(spacing: 8) {
+                        HStack(spacing: 2) {
                             Button {
                                 session.navigateUp()
                             } label: {
                                 Image(systemName: "chevron.left")
-                                    .font(.system(size: 11, weight: .bold))
+                                    .font(.system(size: 10.5, weight: .semibold))
                                     .foregroundStyle(!session.canNavigateUp ? Color(NSColor.tertiaryLabelColor) : .primary)
-                                    .frame(width: 22, height: 22)
+                                    .frame(width: 22, height: 20)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             .disabled(!session.canNavigateUp)
@@ -1205,30 +1186,31 @@ public struct CapsuleArchiveWindowView: View {
                                 session.navigateUp()
                             } label: {
                                 Image(systemName: "chevron.up")
-                                    .font(.system(size: 11, weight: .bold))
+                                    .font(.system(size: 10.5, weight: .semibold))
                                     .foregroundStyle(!session.canNavigateUp ? Color(NSColor.tertiaryLabelColor) : .primary)
-                                    .frame(width: 22, height: 22)
+                                    .frame(width: 22, height: 20)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             .disabled(!session.canNavigateUp)
                             .help("向上返回")
                         }
-                        .padding(2)
-                        .background(Color(NSColor.controlBackgroundColor).opacity(0.8))
-                        .cornerRadius(6)
+                        .padding(1)
+                        .background(
+                            RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                .fill(Color(NSColor.separatorColor).opacity(0.18))
+                        )
 
-                        // Path Crumbs Pill with full parent-to-nested archive chain
                         ScrollViewReader { proxy in
                             ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(spacing: 5) {
-                                    // Parent archive stack crumbs (when browsing inside a nested archive)
+                                HStack(spacing: 4) {
                                     ForEach(Array(session.nestedStack.enumerated()), id: \.element.id) { stackIdx, crumb in
                                         Button {
                                             Task { await session.popToNestedArchive(at: stackIdx, directoryPath: "") }
                                         } label: {
-                                            HStack(spacing: 4) {
+                                            HStack(spacing: 3) {
                                                 Image(systemName: "doc.zipper")
-                                                    .font(.system(size: 10.5))
+                                                    .font(.system(size: 10))
                                                     .foregroundStyle(.orange)
                                                 Text(crumb.displayName)
                                                     .font(.system(size: 11, weight: .medium))
@@ -1243,67 +1225,49 @@ public struct CapsuleArchiveWindowView: View {
                                             ForEach(Array(parentSegs.enumerated()), id: \.offset) { pIdx, pSeg in
                                                 let pSegPath = parentSegs[0...pIdx].joined(separator: "/")
                                                 Image(systemName: "chevron.right")
-                                                    .font(.system(size: 8, weight: .bold))
+                                                    .font(.system(size: 8, weight: .semibold))
                                                     .foregroundStyle(Color(NSColor.tertiaryLabelColor))
 
                                                 Button {
                                                     Task { await session.popToNestedArchive(at: stackIdx, directoryPath: pSegPath) }
                                                 } label: {
-                                                    HStack(spacing: 3) {
-                                                        Image(systemName: "folder.fill")
-                                                            .font(.system(size: 10))
-                                                            .foregroundStyle(.secondary)
-                                                        Text(pSeg)
-                                                            .font(.system(size: 11, weight: .medium))
-                                                            .foregroundStyle(.secondary)
-                                                    }
+                                                    Text(pSeg)
+                                                        .font(.system(size: 11, weight: .medium))
+                                                        .foregroundStyle(.secondary)
                                                 }
                                                 .buttonStyle(.plain)
                                             }
                                         }
 
                                         Image(systemName: "chevron.right")
-                                            .font(.system(size: 8, weight: .bold))
+                                            .font(.system(size: 8, weight: .semibold))
                                             .foregroundStyle(Color(NSColor.tertiaryLabelColor))
                                     }
 
-                                    // Current archive root button
                                     Button {
                                         session.navigateToDirectory("")
                                     } label: {
-                                        HStack(spacing: 4) {
-                                            Image(systemName: session.currentDescriptor?.format == .dmg ? "externaldrive.fill" : "doc.zipper")
-                                                .font(.system(size: 11))
-                                                .foregroundStyle(Color(red: 0.05, green: 0.48, blue: 0.98))
-                                            Text(session.currentArchiveURL?.lastPathComponent ?? "归档")
-                                                .font(.system(size: 11.5, weight: .semibold))
-                                                .foregroundStyle(.primary)
-                                        }
+                                        Text(session.currentArchiveURL?.lastPathComponent ?? "归档")
+                                            .font(.system(size: 11, weight: .semibold))
+                                            .foregroundStyle(.primary)
                                     }
                                     .buttonStyle(.plain)
                                     .id("capsule-crumb-root")
 
-                                    // Path segments
                                     if !session.currentDirectoryPath.isEmpty {
                                         let segments = session.currentDirectoryPath.split(separator: "/").map(String.init)
                                         ForEach(Array(segments.enumerated()), id: \.offset) { idx, seg in
                                             let segPath = segments[0...idx].joined(separator: "/")
-
                                             Image(systemName: "chevron.right")
-                                                .font(.system(size: 8, weight: .bold))
+                                                .font(.system(size: 8, weight: .semibold))
                                                 .foregroundStyle(Color(NSColor.tertiaryLabelColor))
 
                                             Button {
                                                 session.navigateToDirectory(segPath)
                                             } label: {
-                                                HStack(spacing: 3) {
-                                                    Image(systemName: "folder.fill")
-                                                        .font(.system(size: 10.5))
-                                                        .foregroundStyle(Color(red: 0.05, green: 0.48, blue: 0.98))
-                                                    Text(seg)
-                                                        .font(.system(size: 11.5, weight: .medium))
-                                                        .foregroundStyle(.primary)
-                                                }
+                                                Text(seg)
+                                                    .font(.system(size: 11, weight: .medium))
+                                                    .foregroundStyle(.primary)
                                             }
                                             .buttonStyle(.plain)
                                             .id("capsule-crumb-\(idx)")
@@ -1314,31 +1278,15 @@ public struct CapsuleArchiveWindowView: View {
                                         .frame(width: 1, height: 1)
                                         .id("capsule-crumb-trailing-anchor")
                                 }
-                                .padding(.horizontal, 9)
-                                .padding(.vertical, 4.5)
+                                .padding(.vertical, 2)
                             }
-                            .background(Color(NSColor.controlBackgroundColor).opacity(0.8))
-                            .cornerRadius(12)
-                            .mask(
-                                HStack(spacing: 0) {
-                                    if (!session.currentDirectoryPath.isEmpty && session.currentDirectoryPath.contains("/")) || !session.nestedStack.isEmpty {
-                                        LinearGradient(
-                                            gradient: Gradient(colors: [Color.clear, Color.black]),
-                                            startPoint: .leading,
-                                            endPoint: .trailing
-                                        )
-                                        .frame(width: 16)
-                                    }
-                                    Rectangle().fill(Color.black)
-                                }
-                            )
                             .onChange(of: session.currentDirectoryPath) {
-                                withAnimation(.easeOut(duration: 0.25)) {
+                                withAnimation(.easeOut(duration: 0.2)) {
                                     proxy.scrollTo("capsule-crumb-trailing-anchor", anchor: .trailing)
                                 }
                             }
                             .onChange(of: session.nestedStack.count) {
-                                withAnimation(.easeOut(duration: 0.25)) {
+                                withAnimation(.easeOut(duration: 0.2)) {
                                     proxy.scrollTo("capsule-crumb-trailing-anchor", anchor: .trailing)
                                 }
                             }
@@ -1349,83 +1297,42 @@ public struct CapsuleArchiveWindowView: View {
                             }
                         }
 
-                        Spacer()
-
                         if session.currentDescriptor?.format == .dmg {
-                            HStack(spacing: 6) {
-                                Button {
-                                    session.openCurrentDMGWithSystemMounter()
-                                } label: {
-                                    HStack(spacing: 4) {
-                                        Image(systemName: "externaldrive.badge.plus")
-                                            .font(.system(size: 10.5, weight: .semibold))
-                                            .foregroundStyle(Color(red: 0.05, green: 0.48, blue: 0.98))
-                                        Text("系统挂载")
-                                            .font(.system(size: 10.5, weight: .semibold))
-                                            .foregroundStyle(Color.primary)
-                                    }
-                                    .padding(.horizontal, 7)
-                                    .padding(.vertical, 3.5)
-                                    .background(Color(NSColor.controlBackgroundColor))
-                                    .cornerRadius(5)
-                                }
-                                .buttonStyle(.plain)
-                                .help("使用系统原生方式装载此磁盘映像")
+                            Button {
+                                session.openCurrentDMGWithSystemMounter()
+                            } label: {
+                                Label("系统挂载", systemImage: "externaldrive.badge.plus")
+                                    .font(.system(size: 10.5, weight: .medium))
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                            .help("使用系统原生方式装载此磁盘映像")
 
-                                if session.diskImagePresentation?.applicationBundleEntries.isEmpty == false {
-                                    HStack(spacing: 2) {
-                                        Button {
-                                            session.dmgViewMode = .canvas
-                                        } label: {
-                                            HStack(spacing: 3) {
-                                                Image(systemName: "square.split.2x1")
-                                                    .font(.system(size: 10))
-                                                Text("画布")
-                                                    .font(.system(size: 10, weight: .medium))
-                                            }
-                                            .foregroundStyle(session.dmgViewMode == .canvas ? Color.primary : Color.secondary)
-                                            .padding(.horizontal, 6)
-                                            .padding(.vertical, 3)
-                                            .background(session.dmgViewMode == .canvas ? (colorScheme == .dark ? Color(white: 0.28) : Color(white: 0.88)) : Color.clear)
-                                            .cornerRadius(4)
-                                        }
-                                        .buttonStyle(.plain)
-                                        .help("拖拽安装画布")
-
-                                        Button {
-                                            session.dmgViewMode = .list
-                                        } label: {
-                                            HStack(spacing: 3) {
-                                                Image(systemName: "list.bullet")
-                                                    .font(.system(size: 10))
-                                                Text("列表")
-                                                    .font(.system(size: 10, weight: .medium))
-                                            }
-                                            .foregroundStyle(session.dmgViewMode == .list ? Color.primary : Color.secondary)
-                                            .padding(.horizontal, 6)
-                                            .padding(.vertical, 3)
-                                            .background(session.dmgViewMode == .list ? (colorScheme == .dark ? Color(white: 0.28) : Color(white: 0.88)) : Color.clear)
-                                            .cornerRadius(4)
-                                        }
-                                        .buttonStyle(.plain)
-                                        .help("文件列表视图")
-                                    }
+                            if session.diskImagePresentation?.applicationBundleEntries.isEmpty == false {
+                                Picker("", selection: $session.dmgViewMode) {
+                                    Text("画布").tag(ArchiveBrowsingSession.DMGViewMode.canvas)
+                                    Text("列表").tag(ArchiveBrowsingSession.DMGViewMode.list)
                                 }
+                                .labelsHidden()
+                                .pickerStyle(.segmented)
+                                .controlSize(.small)
+                                .frame(width: 96)
                             }
                         }
                     }
                     .padding(.horizontal, 12)
-                    .padding(.vertical, 7)
-                    .background(Color(NSColor.controlBackgroundColor))
-                    .cornerRadius(8)
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 8)
+                    .padding(.vertical, 6)
+                    .background(Color(NSColor.controlBackgroundColor).opacity(prefs.useLiquidGlass ? 0.45 : 0.7))
+
+                    Divider()
                 }
 
+                // Main Content Area
                 if session.currentDescriptor?.format == .dmg && session.diskImagePresentation?.applicationBundleEntries.isEmpty == false && session.dmgViewMode == .canvas {
                     DiskImageIconCanvasView(session: session)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if session.isBusy && session.displayedEntries.isEmpty {
-                    VStack(spacing: 12) {
+                    VStack(spacing: 10) {
                         Spacer()
                         ProgressView()
                             .controlSize(.regular)
@@ -1437,41 +1344,38 @@ public struct CapsuleArchiveWindowView: View {
                         Spacer()
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.bottom, 56)
                 } else if let errorMsg = session.lastLoadError, session.displayedEntries.isEmpty {
-                    VStack(spacing: 12) {
+                    VStack(spacing: 10) {
                         Spacer()
                         Image(systemName: "exclamationmark.triangle.fill")
-                            .font(.system(size: 34))
-                            .foregroundStyle(Color.orange)
+                            .font(.system(size: 32))
+                            .foregroundStyle(.orange)
                         Text("归档载入未完成")
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.primary)
                         Text(errorMsg)
                             .font(.system(size: 11.5))
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
-                            .padding(.horizontal, 28)
+                            .padding(.horizontal, 24)
                         if let currentURL = session.currentArchiveURL {
                             Button("重新尝试载入") {
                                 Task { await session.openArchive(at: currentURL) }
                             }
                             .buttonStyle(.borderedProminent)
                             .controlSize(.small)
-                            .padding(.top, 4)
+                            .padding(.top, 2)
                         }
                         Spacer()
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.bottom, 60)
                 } else if session.displayedEntries.isEmpty {
-                    VStack(spacing: 12) {
+                    VStack(spacing: 10) {
                         Spacer()
                         Image(systemName: session.totalIndexedCount > 0 ? "folder.badge.gearshape" : "folder.badge.questionmark")
-                            .font(.system(size: 34))
+                            .font(.system(size: 30))
                             .foregroundStyle(Color(NSColor.tertiaryLabelColor))
                         Text(session.totalIndexedCount > 0 ? "当前层级无直接条目 (共 \(session.totalIndexedCount) 个项目)" : "当前目录为空")
-                            .font(.system(size: 13, weight: .medium))
+                            .font(.system(size: 12.5, weight: .medium))
                             .foregroundStyle(.secondary)
                         if session.totalIndexedCount > 0 {
                             Button("在完整工作区查看全部") {
@@ -1483,9 +1387,7 @@ public struct CapsuleArchiveWindowView: View {
                         Spacer()
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.bottom, 60)
                 } else {
-                    // List of Entries
                     ScrollViewReader { proxy in
                         ScrollView {
                             LazyVStack(spacing: 2) {
@@ -1499,8 +1401,8 @@ public struct CapsuleArchiveWindowView: View {
                                 }
                             }
                             .id("capsule-entries-\(session.currentArchiveURL?.path ?? "")-\(session.indexRevision)-\(session.currentDirectoryPath)-\(prefs.capsuleWindowAllowEditing)")
-                            .padding(.horizontal, 14)
-                            .padding(.bottom, 82) // ample clearance for floating bottom bar
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 6)
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .onChange(of: session.selectedEntryID) { _, newID in
@@ -1512,170 +1414,101 @@ public struct CapsuleArchiveWindowView: View {
                         }
                     }
                 }
-            }
 
-            // Bottom Floating Dock
-            HStack(spacing: 8) {
-                // Left Capsule: [pin], [expand]
-                HStack(spacing: 4) {
-                    let useColor = PureZipPreferences.shared.useColorWindowButtons
+                Divider()
 
-                    Button {
-                        session.isPinnedOnTop.toggle()
-                    } label: {
-                        Image(systemName: session.isPinnedOnTop ? "pin.fill" : "pin")
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(
-                                session.isPinnedOnTop
-                                    ? Color(red: 0.88, green: 0.60, blue: 0.05)
-                                    : (useColor ? Color(red: 0.95, green: 0.65, blue: 0.15) : Color.primary)
-                            )
-                            .frame(width: 26, height: 26)
-                            .background(
-                                session.isPinnedOnTop
-                                    ? Color(red: 0.88, green: 0.60, blue: 0.05).opacity(0.18)
-                                    : (useColor
-                                        ? Color(red: 0.95, green: 0.65, blue: 0.15).opacity(0.18)
-                                        : (colorScheme == .dark ? Color(white: 0.22) : Color(white: 0.90)))
-                            )
-                            .clipShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .help(session.isPinnedOnTop ? "取消窗口置顶" : "置顶悬浮窗")
+                // Plan 1 Native Docked Bottom Action Bar
+                HStack(spacing: 8) {
+                    if session.currentDescriptor?.format == .dmg {
+                        Text(prefs.capsuleWindowAllowEditing ? "DMG 磁盘映像" : "DMG 磁盘映像 · 只读")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
 
-                    let isDMG = (session.currentDescriptor?.format == .dmg)
+                        Spacer()
 
-                    Button {
-                        session.toggleWindowMode()
-                    } label: {
-                        Image(systemName: isDMG
-                            ? (session.isDMGCapsuleExpanded ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
-                            : "arrow.up.left.and.arrow.down.right"
-                        )
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(useColor ? Color(red: 0.20, green: 0.55, blue: 0.95) : Color.primary)
-                        .frame(width: 26, height: 26)
-                        .background(
-                            useColor
-                                ? Color(red: 0.20, green: 0.55, blue: 0.95).opacity(0.18)
-                                : (colorScheme == .dark ? Color(white: 0.22) : Color(white: 0.90))
-                        )
-                        .clipShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .help(isDMG
-                        ? (session.isDMGCapsuleExpanded ? "还原迷你窗口尺寸" : "扩大迷你窗口尺寸")
-                        : "切换至完整工作区"
-                    )
-                }
-                .padding(3)
-                .background(Color(NSColor.controlBackgroundColor))
-                .cornerRadius(18)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 18)
-                        .stroke(Color(NSColor.separatorColor).opacity(0.35), lineWidth: 1)
-                )
-                .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.35 : 0.08), radius: 4, y: 2)
-
-                // Pure Actions in non-DMG mode: 快捷动作按钮在钉住关闭右侧齐平空余区域
-                if session.currentDescriptor?.format != .dmg,
-                   let entry = session.selectedEntryPreview?.entry ?? (session.selectedEntryID.flatMap { selID in session.displayedEntries.first(where: { $0.id == selID }) }) {
-                    let actions = PureActionsRouter.resolveActions(for: entry)
-                    if let prime = actions.first {
-                        Button {
-                            Task {
-                                let msg = try? await PureActionsRouter.execute(action: prime.kind, for: entry, session: session)
-                                session.statusMessage = msg ?? "已完成 \(prime.title)"
+                        if let app = session.diskImagePresentation?.applicationBundleEntries.first {
+                            Button {
+                                Task {
+                                    let msg = try? await PureActionsRouter.execute(action: .installApplication, for: app, session: session)
+                                    session.statusMessage = msg ?? "已完成安装"
+                                }
+                            } label: {
+                                HStack(spacing: 5) {
+                                    Image(systemName: "arrow.down.app.fill")
+                                        .font(.system(size: 11))
+                                    Text("安装应用")
+                                        .font(.system(size: 11.5, weight: .semibold))
+                                        .fixedSize(horizontal: true, vertical: false)
+                                    Text("↩")
+                                        .font(.system(size: 9.5, weight: .semibold))
+                                        .padding(.horizontal, 4)
+                                        .padding(.vertical, 0.5)
+                                        .background(Color.white.opacity(0.22))
+                                        .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
+                                }
                             }
-                        } label: {
-                            ViewThatFits(in: .horizontal) {
-                                HStack(spacing: 4) {
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.small)
+                            .keyboardShortcut(.return, modifiers: [])
+                        }
+                    } else {
+                        // Left slot dedicated exclusively to Pure Actions (or quiet item count fallback)
+                        if let entry = session.selectedEntryPreview?.entry ?? (session.selectedEntryID.flatMap { selID in session.displayedEntries.first(where: { $0.id == selID }) }),
+                           let prime = PureActionsRouter.resolveActions(for: entry).first {
+                            Button {
+                                Task {
+                                    let msg = try? await PureActionsRouter.execute(action: prime.kind, for: entry, session: session)
+                                    session.statusMessage = msg ?? "已完成 \(prime.title)"
+                                }
+                            } label: {
+                                ViewThatFits(in: .horizontal) {
+                                    HStack(spacing: 4) {
+                                        Image(systemName: prime.systemImage.isEmpty ? "bolt.fill" : prime.systemImage)
+                                            .font(.system(size: 10.5, weight: .semibold))
+                                            .foregroundStyle(Color.accentColor)
+                                        Text(prime.title)
+                                            .font(.system(size: 11.5, weight: .semibold))
+                                            .lineLimit(1)
+                                            .fixedSize(horizontal: true, vertical: false)
+                                    }
+                                    HStack(spacing: 4) {
+                                        Image(systemName: prime.systemImage.isEmpty ? "bolt.fill" : prime.systemImage)
+                                            .font(.system(size: 10.5, weight: .semibold))
+                                            .foregroundStyle(Color.accentColor)
+                                        Text(compactActionTitle(prime.title))
+                                            .font(.system(size: 11.5, weight: .semibold))
+                                            .lineLimit(1)
+                                            .fixedSize(horizontal: true, vertical: false)
+                                    }
                                     Image(systemName: prime.systemImage.isEmpty ? "bolt.fill" : prime.systemImage)
                                         .font(.system(size: 11, weight: .semibold))
-                                        .foregroundStyle(.yellow)
-                                    Text(prime.title)
-                                        .font(.system(size: 11, weight: .bold))
-                                        .lineLimit(1)
-                                        .fixedSize(horizontal: true, vertical: false)
+                                        .foregroundStyle(Color.accentColor)
                                 }
-                                HStack(spacing: 4) {
-                                    Image(systemName: prime.systemImage.isEmpty ? "bolt.fill" : prime.systemImage)
-                                        .font(.system(size: 11, weight: .semibold))
-                                        .foregroundStyle(.yellow)
-                                    Text(compactActionTitle(prime.title))
-                                        .font(.system(size: 11, weight: .bold))
-                                        .lineLimit(1)
-                                        .fixedSize(horizontal: true, vertical: false)
-                                }
-                                Image(systemName: prime.systemImage.isEmpty ? "bolt.fill" : prime.systemImage)
-                                    .font(.system(size: 11, weight: .semibold))
-                                    .foregroundStyle(.yellow)
-                            }
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 9)
-                            .frame(height: 28)
-                            .background(
-                                LinearGradient(
-                                    colors: [Color(red: 0.22, green: 0.62, blue: 1.0), Color(red: 0.05, green: 0.48, blue: 0.98)],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
+                                .foregroundStyle(.primary)
+                                .padding(.horizontal, 9)
+                                .frame(height: 24)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                        .fill(Color.accentColor.opacity(0.14))
                                 )
-                            )
-                            .cornerRadius(14)
-                            .shadow(color: Color(red: 0.05, green: 0.48, blue: 0.98).opacity(0.4), radius: 4, y: 1)
-                        }
-                        .buttonStyle(.plain)
-                        .help("智能操作: \(prime.title)")
-                        .layoutPriority(1)
-                    }
-                }
-
-                Spacer()
-
-                // Right Capsule:
-                // "但是dmg的时候替换全部解压位置没问题，dmg下预览按钮就不需要了"
-                if session.currentDescriptor?.format == .dmg {
-                    if let app = session.diskImagePresentation?.applicationBundleEntries.first {
-                        Button {
-                            Task {
-                                let msg = try? await PureActionsRouter.execute(action: .installApplication, for: app, session: session)
-                                session.statusMessage = msg ?? "已完成安装"
-                            }
-                        } label: {
-                            HStack(spacing: 6) {
-                                Image(systemName: "arrow.down.app.fill")
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(.yellow)
-                                Text("安装应用")
-                                    .font(.system(size: 12, weight: .bold))
-                                    .lineLimit(1)
-                                    .fixedSize(horizontal: true, vertical: false)
-                                Text("↩")
-                                    .font(.system(size: 10, weight: .bold))
-                                    .padding(.horizontal, 4)
-                                    .padding(.vertical, 1)
-                                    .background(Color.white.opacity(0.25))
-                                    .cornerRadius(3)
-                            }
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .background(
-                                LinearGradient(
-                                    colors: [Color(red: 0.22, green: 0.62, blue: 1.0), Color(red: 0.05, green: 0.48, blue: 0.98)],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                        .stroke(Color.accentColor.opacity(0.45), lineWidth: 0.5)
                                 )
-                            )
-                            .cornerRadius(18)
-                            .shadow(color: Color(red: 0.05, green: 0.48, blue: 0.98).opacity(0.45), radius: 6, y: 2)
+                            }
+                            .buttonStyle(.plain)
+                            .help("智能操作：\(prime.title)")
+                            .layoutPriority(1)
+                        } else {
+                            Text("\(session.displayedEntries.count) 个项目\(prefs.capsuleWindowAllowEditing ? "" : " · 只读")")
+                                .font(.system(size: 11))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
                         }
-                        .buttonStyle(.plain)
-                        .keyboardShortcut(.return, modifiers: [])
-                    }
-                } else {
-                    // Non-DMG Right Capsule: [eye] 预览 | [tray] 全部解压 [回车] ▾
-                    HStack(spacing: 6) {
+
+                        Spacer(minLength: 6)
+
                         Button {
                             session.toggleQuickLookForSelected()
                         } label: {
@@ -1683,43 +1516,22 @@ public struct CapsuleArchiveWindowView: View {
                                 Image(systemName: "eye")
                                     .font(.system(size: 11))
                                 Text("预览")
-                                    .font(.system(size: 11, weight: .medium))
-                                    .lineLimit(1)
+                                    .font(.system(size: 11.5, weight: .medium))
                                     .fixedSize(horizontal: true, vertical: false)
                             }
-                            .foregroundStyle(.primary)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
                         .help("快速预览 (空格)")
                         .keyboardShortcut(.space, modifiers: [])
 
                         ExtractAllSplitButton(session: session, showsReturnBadge: true)
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(Color(NSColor.controlBackgroundColor))
-                    .cornerRadius(18)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 18)
-                            .stroke(Color(NSColor.separatorColor).opacity(0.35), lineWidth: 1)
-                    )
-                    .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.35 : 0.08), radius: 4, y: 2)
                 }
+                .padding(.horizontal, 12)
+                .frame(height: 40)
+                .background(Color(NSColor.windowBackgroundColor).opacity(prefs.useLiquidGlass ? 0.65 : 1.0))
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 14)
-            .background(
-                LinearGradient(
-                    stops: [
-                        .init(color: (colorScheme == .dark ? Color(red: 0.14, green: 0.14, blue: 0.16) : Color(NSColor.windowBackgroundColor)).opacity(0), location: 0),
-                        .init(color: (colorScheme == .dark ? Color(red: 0.14, green: 0.14, blue: 0.16) : Color(NSColor.windowBackgroundColor)).opacity(0.85), location: 0.4),
-                        .init(color: (colorScheme == .dark ? Color(red: 0.14, green: 0.14, blue: 0.16) : Color(NSColor.windowBackgroundColor)), location: 1.0)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .allowsHitTesting(false)
-            )
         }
         .frame(minWidth: 360, maxWidth: .infinity, minHeight: 340, maxHeight: .infinity)
         .sheet(isPresented: $session.isShowingRenameSheet) {
@@ -1780,167 +1592,189 @@ public struct CompleteDeskView: View {
     @State private var isSearching: Bool = false
 
     public var body: some View {
-        HStack(spacing: 0) {
-            // Main Content Area
-            ZStack(alignment: .bottom) {
-                Color(NSColor.windowBackgroundColor)
-                    .ignoresSafeArea()
+        VStack(spacing: 0) {
+            // Unified Native macOS Toolbar (aligned beside traffic lights)
+            HStack(spacing: 8) {
+                Color.clear
+                    .frame(width: 66, height: 1)
 
-                VStack(spacing: 0) {
-                    // Top Custom Toolbar Area
-                    HStack(spacing: 8) {
-                        // Archive Icon + Left-aligned Title
-                        Image(systemName: "doc.zipper")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(Color(red: 0.05, green: 0.48, blue: 0.98))
+                Image(systemName: "doc.zipper")
+                    .font(.system(size: 13.5, weight: .semibold))
+                    .foregroundStyle(Color.accentColor)
 
-                        Text("\(session.currentArchiveURL?.lastPathComponent ?? "未命名归档") /")
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
+                Text("\(session.currentArchiveURL?.lastPathComponent ?? "未命名归档")")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
 
-                        Spacer()
+                Spacer(minLength: 10)
 
-                        // Segmented View Mode Picker [Icons | List | Columns] using macOS Finder Native Icons
-                        HStack(spacing: 2) {
-                            ForEach(DeskViewMode.allCases) { mode in
-                                Button {
-                                    session.viewMode = mode
-                                } label: {
-                                    if let template = NSImage(named: mode.templateImageName) {
-                                        Image(nsImage: template)
-                                            .renderingMode(.template)
-                                            .font(.system(size: 13, weight: .semibold))
-                                            .foregroundStyle(session.viewMode == mode ? .white : Color(NSColor.secondaryLabelColor))
-                                            .frame(width: 30, height: 26)
-                                            .background(session.viewMode == mode ? Color(red: 0.05, green: 0.48, blue: 0.98) : Color.clear)
-                                            .clipShape(RoundedRectangle(cornerRadius: 6))
-                                    } else {
-                                        Image(systemName: mode.systemImage)
-                                            .font(.system(size: 13, weight: .semibold))
-                                            .foregroundStyle(session.viewMode == mode ? .white : Color(NSColor.secondaryLabelColor))
-                                            .frame(width: 30, height: 26)
-                                            .background(session.viewMode == mode ? Color(red: 0.05, green: 0.48, blue: 0.98) : Color.clear)
-                                            .clipShape(RoundedRectangle(cornerRadius: 6))
-                                    }
-                                }
-                                .buttonStyle(.plain)
-                                .help("切换为\(mode.rawValue)视图")
-                            }
-                        }
-                        .padding(3)
-                        .background(Color(NSColor.controlBackgroundColor))
-                        .cornerRadius(8)
+                // Native Segmented View Mode Picker [Icons | List | Columns]
+                Picker("", selection: $session.viewMode) {
+                    ForEach(DeskViewMode.allCases) { mode in
+                        Text(L10n.t(mode.rawValue)).tag(mode)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .controlSize(.small)
+                .frame(width: 156)
 
-                        // Red Delete / Trash Button (Staged Delete)
-                        Button {
-                            session.stageDeleteSelected()
-                        } label: {
-                            Image(systemName: "trash")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(session.selectedEntryID != nil ? Color.red : Color.secondary.opacity(0.45))
-                                .frame(width: 30, height: 30)
-                                .background(Color(NSColor.controlBackgroundColor))
-                                .clipShape(Circle())
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(session.selectedEntryID == nil)
-                        .help("从归档中删除选定条目 (可按 ⌘Z 撤销)")
+                Divider()
+                    .frame(height: 16)
+                    .padding(.horizontal, 2)
 
-                        // Plus Add Button (Stage Add external files/folders)
-                        Button {
-                            promptAddFiles()
-                        } label: {
-                            Image(systemName: "plus")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(Color.primary)
-                                .frame(width: 30, height: 30)
-                                .background(Color(NSColor.controlBackgroundColor))
-                                .clipShape(Circle())
-                        }
-                        .buttonStyle(.plain)
-                        .help("添加外部文件或文件夹至当前目录...")
+                // Delete (Staged Delete)
+                Button {
+                    session.stageDeleteSelected()
+                } label: {
+                    Image(systemName: "trash")
+                        .font(.system(size: 12.5, weight: .medium))
+                        .foregroundStyle(session.selectedEntryID != nil ? Color.red : Color(NSColor.tertiaryLabelColor))
+                        .frame(width: 26, height: 26)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(session.selectedEntryID == nil)
+                .help("从归档中删除选定条目 (可按 ⌘Z 撤销)")
 
-                        // Floppy Disk Save Button (Classic Archive Window)
-                        Button {
-                            Task {
-                                await session.savePendingChanges()
-                            }
-                        } label: {
-                            ZStack(alignment: .topTrailing) {
-                                FloppyDiskIcon()
-                                    .foregroundStyle(session.hasUnsavedChanges ? Color(red: 0.25, green: 0.45, blue: 0.98) : Color(NSColor.secondaryLabelColor).opacity(0.6))
-                                    .frame(width: 30, height: 30)
-                                    .background(session.hasUnsavedChanges ? Color(red: 0.25, green: 0.45, blue: 0.98).opacity(0.12) : Color(NSColor.controlBackgroundColor))
-                                    .clipShape(Circle())
+                // Add external files/folders
+                Button {
+                    promptAddFiles()
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.primary)
+                        .frame(width: 26, height: 26)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("添加外部文件或文件夹至当前目录...")
 
-                                if session.hasUnsavedChanges {
-                                    Circle()
-                                        .fill(Color(red: 0.25, green: 0.45, blue: 0.98))
-                                        .frame(width: 6, height: 6)
-                                        .offset(x: -2, y: 2)
-                                }
-                            }
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(!session.hasUnsavedChanges || session.isBusy)
-                        .help(session.hasUnsavedChanges ? "保存所有修改到压缩包 (⌘S)" : "无未保存的修改")
+                // Save pending changes (⌘S)
+                Button {
+                    Task {
+                        await session.savePendingChanges()
+                    }
+                } label: {
+                    ZStack(alignment: .topTrailing) {
+                        FloppyDiskIcon()
+                            .foregroundStyle(session.hasUnsavedChanges ? Color.accentColor : Color(NSColor.secondaryLabelColor).opacity(0.65))
+                            .frame(width: 26, height: 26)
+                            .background(
+                                RoundedRectangle(cornerRadius: 5.5, style: .continuous)
+                                    .fill(session.hasUnsavedChanges ? Color.accentColor.opacity(0.14) : Color.clear)
+                            )
 
-                        // Search Button / Field
-                        if isSearching {
-                            HStack(spacing: 6) {
-                                Image(systemName: "magnifyingglass")
-                                    .font(.system(size: 11))
-                                    .foregroundStyle(.secondary)
-                                TextField("搜索条目...", text: $session.searchQuery)
-                                    .textFieldStyle(.plain)
-                                    .font(.system(size: 12))
-                                    .frame(width: 120)
-                                Button {
-                                    session.searchQuery = ""
-                                    isSearching = false
-                                } label: {
-                                    Image(systemName: "xmark.circle.fill")
-                                        .font(.system(size: 12))
-                                        .foregroundStyle(.secondary)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(Color(NSColor.controlBackgroundColor))
-                            .cornerRadius(14)
-                        } else {
-                            Button {
-                                isSearching = true
-                            } label: {
-                                Image(systemName: "magnifyingglass")
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(.primary)
-                                    .frame(width: 30, height: 30)
-                                    .background(Color(NSColor.controlBackgroundColor))
-                                    .clipShape(Circle())
-                            }
-                            .buttonStyle(.plain)
-                            .help("搜索条目")
+                        if session.hasUnsavedChanges {
+                            Circle()
+                                .fill(Color.accentColor)
+                                .frame(width: 5.5, height: 5.5)
+                                .offset(x: -3, y: 3)
                         }
                     }
-                    .padding(.leading, 24)
-                    .padding(.trailing, 20)
-                    .padding(.top, 16)
-                    .padding(.bottom, 10)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!session.hasUnsavedChanges || session.isBusy)
+                .help(session.hasUnsavedChanges ? "保存所有修改到压缩包 (⌘S)" : "无未保存的修改")
 
-                    // Navigation Breadcrumb Bar
-                    HStack(spacing: 10) {
-                        // Navigation controls: < > ^
-                        HStack(spacing: 4) {
+                // Collapsible Native Search Field
+                if isSearching {
+                    HStack(spacing: 5) {
+                        Image(systemName: "magnifyingglass")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                        TextField("搜索条目...", text: $session.searchQuery)
+                            .textFieldStyle(.plain)
+                            .font(.system(size: 12))
+                            .frame(width: 128)
+                        Button {
+                            session.searchQuery = ""
+                            isSearching = false
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .font(.system(size: 11.5))
+                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(.horizontal, 7)
+                    .frame(height: 24)
+                    .background(Color(NSColor.textBackgroundColor))
+                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .stroke(Color(NSColor.separatorColor).opacity(0.65), lineWidth: 0.5)
+                    )
+                } else {
+                    Button {
+                        isSearching = true
+                    } label: {
+                        Image(systemName: "magnifyingglass")
+                            .font(.system(size: 12.5, weight: .medium))
+                            .foregroundStyle(.primary)
+                            .frame(width: 26, height: 26)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help("搜索条目")
+                }
+
+                Divider()
+                    .frame(height: 16)
+                    .padding(.horizontal, 2)
+
+                // Plan 1: Window Controls (Pin + Collapse to Capsule)
+                Button {
+                    session.isPinnedOnTop.toggle()
+                } label: {
+                    Image(systemName: session.isPinnedOnTop ? "pin.fill" : "pin")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(session.isPinnedOnTop ? Color.accentColor : .secondary)
+                        .frame(width: 26, height: 26)
+                        .background(
+                            RoundedRectangle(cornerRadius: 5.5, style: .continuous)
+                                .fill(session.isPinnedOnTop ? Color.accentColor.opacity(0.14) : Color.clear)
+                        )
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(session.isPinnedOnTop ? "取消窗口置顶" : "置顶当前窗口")
+
+                Button {
+                    session.toggleWindowMode()
+                } label: {
+                    Image(systemName: "arrow.down.right.and.arrow.up.left")
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 26, height: 26)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("收起为 Pure Capsule 胶囊浮窗")
+            }
+            .padding(.horizontal, 12)
+            .frame(height: 44)
+            .background(Color(NSColor.windowBackgroundColor))
+
+            Divider()
+
+            // Main 2-Column Body: File Browser + Permanent Right Inspector (No Left Sidebar)
+            HStack(spacing: 0) {
+                VStack(spacing: 0) {
+                    // Navigation Breadcrumb Strip: < > ^ + Breadcrumbs (with nested archive chain)
+                    HStack(spacing: 8) {
+                        HStack(spacing: 2) {
                             Button {
                                 session.navigateUp()
                             } label: {
                                 Image(systemName: "chevron.left")
-                                    .font(.system(size: 11, weight: .bold))
+                                    .font(.system(size: 10.5, weight: .semibold))
                                     .foregroundStyle(!session.canNavigateUp ? Color(NSColor.tertiaryLabelColor) : .primary)
-                                    .frame(width: 24, height: 24)
+                                    .frame(width: 22, height: 20)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             .disabled(!session.canNavigateUp)
@@ -1948,9 +1782,9 @@ public struct CompleteDeskView: View {
 
                             Button {} label: {
                                 Image(systemName: "chevron.right")
-                                    .font(.system(size: 11, weight: .bold))
+                                    .font(.system(size: 10.5, weight: .semibold))
                                     .foregroundStyle(Color(NSColor.tertiaryLabelColor))
-                                    .frame(width: 24, height: 24)
+                                    .frame(width: 22, height: 20)
                             }
                             .buttonStyle(.plain)
                             .disabled(true)
@@ -1959,33 +1793,34 @@ public struct CompleteDeskView: View {
                                 session.navigateUp()
                             } label: {
                                 Image(systemName: "chevron.up")
-                                    .font(.system(size: 11, weight: .bold))
+                                    .font(.system(size: 10.5, weight: .semibold))
                                     .foregroundStyle(!session.canNavigateUp ? Color(NSColor.tertiaryLabelColor) : .primary)
-                                    .frame(width: 24, height: 24)
+                                    .frame(width: 22, height: 20)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             .disabled(!session.canNavigateUp)
                             .help("向上返回")
                         }
-                        .padding(2)
-                        .background(Color(NSColor.controlBackgroundColor).opacity(0.8))
-                        .cornerRadius(6)
+                        .padding(1)
+                        .background(
+                            RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                .fill(Color(NSColor.separatorColor).opacity(0.18))
+                        )
 
-                        // Path Crumbs Pill with full parent-to-nested archive chain
                         ScrollViewReader { proxy in
                             ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(spacing: 6) {
-                                    // Parent archive stack crumbs (when browsing inside a nested archive)
+                                HStack(spacing: 5) {
                                     ForEach(Array(session.nestedStack.enumerated()), id: \.element.id) { stackIdx, crumb in
                                         Button {
                                             Task { await session.popToNestedArchive(at: stackIdx, directoryPath: "") }
                                         } label: {
                                             HStack(spacing: 4) {
                                                 Image(systemName: "doc.zipper")
-                                                    .font(.system(size: 11))
+                                                    .font(.system(size: 10.5))
                                                     .foregroundStyle(.orange)
                                                 Text(crumb.displayName)
-                                                    .font(.system(size: 12, weight: .medium))
+                                                    .font(.system(size: 11.5, weight: .medium))
                                                     .foregroundStyle(.secondary)
                                             }
                                         }
@@ -1997,67 +1832,50 @@ public struct CompleteDeskView: View {
                                             ForEach(Array(parentSegs.enumerated()), id: \.offset) { pIdx, pSeg in
                                                 let pSegPath = parentSegs[0...pIdx].joined(separator: "/")
                                                 Image(systemName: "chevron.right")
-                                                    .font(.system(size: 9, weight: .bold))
+                                                    .font(.system(size: 8.5, weight: .semibold))
                                                     .foregroundStyle(Color(NSColor.tertiaryLabelColor))
 
                                                 Button {
                                                     Task { await session.popToNestedArchive(at: stackIdx, directoryPath: pSegPath) }
                                                 } label: {
-                                                    HStack(spacing: 4) {
-                                                        Image(systemName: "folder.fill")
-                                                            .font(.system(size: 10.5))
-                                                            .foregroundStyle(.secondary)
-                                                        Text(pSeg)
-                                                            .font(.system(size: 11.5, weight: .medium))
-                                                            .foregroundStyle(.secondary)
-                                                    }
+                                                    Text(pSeg)
+                                                        .font(.system(size: 11.5, weight: .medium))
+                                                        .foregroundStyle(.secondary)
                                                 }
                                                 .buttonStyle(.plain)
                                             }
                                         }
 
                                         Image(systemName: "chevron.right")
-                                            .font(.system(size: 9, weight: .bold))
+                                            .font(.system(size: 8.5, weight: .semibold))
                                             .foregroundStyle(Color(NSColor.tertiaryLabelColor))
                                     }
 
-                                    // Current archive root button
                                     Button {
                                         session.navigateToDirectory("")
                                     } label: {
-                                        HStack(spacing: 5) {
-                                            Image(systemName: "doc.zipper")
-                                                .font(.system(size: 11))
-                                                .foregroundStyle(Color.accentColor)
-                                            Text(session.currentArchiveURL?.lastPathComponent ?? "归档")
-                                                .font(.system(size: 12, weight: .semibold))
-                                                .foregroundStyle(.primary)
-                                        }
+                                        Text(session.currentArchiveURL?.lastPathComponent ?? "归档")
+                                            .font(.system(size: 11.5, weight: .semibold))
+                                            .foregroundStyle(.primary)
                                     }
                                     .buttonStyle(.plain)
                                     .id("desk-crumb-root")
 
-                                    // Path segments
                                     if !session.currentDirectoryPath.isEmpty {
                                         let segments = session.currentDirectoryPath.split(separator: "/").map(String.init)
                                         ForEach(Array(segments.enumerated()), id: \.offset) { idx, seg in
                                             let segPath = segments[0...idx].joined(separator: "/")
 
                                             Image(systemName: "chevron.right")
-                                                .font(.system(size: 9, weight: .bold))
+                                                .font(.system(size: 8.5, weight: .semibold))
                                                 .foregroundStyle(Color(NSColor.tertiaryLabelColor))
 
                                             Button {
                                                 session.navigateToDirectory(segPath)
                                             } label: {
-                                                HStack(spacing: 4) {
-                                                    Image(systemName: "folder.fill")
-                                                        .font(.system(size: 11))
-                                                        .foregroundStyle(Color.accentColor)
-                                                    Text(seg)
-                                                        .font(.system(size: 12, weight: .medium))
-                                                        .foregroundStyle(.primary)
-                                                }
+                                                Text(seg)
+                                                    .font(.system(size: 11.5, weight: .medium))
+                                                    .foregroundStyle(.primary)
                                             }
                                             .buttonStyle(.plain)
                                             .id("desk-crumb-\(idx)")
@@ -2068,31 +1886,15 @@ public struct CompleteDeskView: View {
                                         .frame(width: 1, height: 1)
                                         .id("desk-crumb-trailing-anchor")
                                 }
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
+                                .padding(.vertical, 2)
                             }
-                            .background(Color(NSColor.controlBackgroundColor).opacity(0.8))
-                            .cornerRadius(14)
-                            .mask(
-                                HStack(spacing: 0) {
-                                    if (!session.currentDirectoryPath.isEmpty && session.currentDirectoryPath.contains("/")) || !session.nestedStack.isEmpty {
-                                        LinearGradient(
-                                            gradient: Gradient(colors: [Color.clear, Color.black]),
-                                            startPoint: .leading,
-                                            endPoint: .trailing
-                                        )
-                                        .frame(width: 18)
-                                    }
-                                    Rectangle().fill(Color.black)
-                                }
-                            )
                             .onChange(of: session.currentDirectoryPath) {
-                                withAnimation(.easeOut(duration: 0.25)) {
+                                withAnimation(.easeOut(duration: 0.2)) {
                                     proxy.scrollTo("desk-crumb-trailing-anchor", anchor: .trailing)
                                 }
                             }
                             .onChange(of: session.nestedStack.count) {
-                                withAnimation(.easeOut(duration: 0.25)) {
+                                withAnimation(.easeOut(duration: 0.2)) {
                                     proxy.scrollTo("desk-crumb-trailing-anchor", anchor: .trailing)
                                 }
                             }
@@ -2101,58 +1903,57 @@ public struct CompleteDeskView: View {
                             }
                         }
 
-                        Spacer()
+                        Spacer(minLength: 4)
                     }
-                    .padding(.horizontal, 24)
-                    .padding(.bottom, 8)
+                    .padding(.horizontal, 12)
+                    .frame(height: 32)
+                    .background(Color(NSColor.controlBackgroundColor).opacity(0.65))
+
+                    Divider()
 
                     // Dynamic View Mode Switcher
                     switch session.viewMode {
                     case .columns:
                         if !session.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                             ColumnSearchResultsView(session: session)
-                                .padding(.bottom, 60)
                         } else {
                             EntryColumnBrowserView(session: session)
-                                .padding(.bottom, 60)
                         }
                     case .icons:
                         EntryIconGridView(session: session)
-                            .padding(.bottom, 60)
                     case .list:
-                        // Table Column Headers: 名称 | 大小 | 修改时间
                         HStack {
                             Text("名称")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.system(size: 11.5, weight: .semibold))
                                 .foregroundStyle(.secondary)
                             Spacer()
                             Text("大小")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.system(size: 11.5, weight: .semibold))
                                 .foregroundStyle(.secondary)
-                                .frame(width: 100, alignment: .leading)
+                                .frame(width: 96, alignment: .leading)
                             Text("修改时间")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.system(size: 11.5, weight: .semibold))
                                 .foregroundStyle(.secondary)
-                                .frame(width: 180, alignment: .leading)
+                                .frame(width: 168, alignment: .leading)
                         }
-                        .padding(.horizontal, 24)
+                        .padding(.horizontal, 18)
                         .padding(.vertical, 6)
+                        .background(colorScheme == .dark ? Color(NSColor.windowBackgroundColor) : Color(NSColor.textBackgroundColor))
 
                         Divider()
 
-                        // Table Rows
                         ScrollViewReader { proxy in
                             ScrollView {
-                                LazyVStack(spacing: 2) {
+                                LazyVStack(spacing: 1) {
                                     ForEach(session.displayedEntries) { entry in
                                         let isSelected = session.selectedEntryID == entry.id
                                         HStack {
-                                            HStack(spacing: 10) {
+                                            HStack(spacing: 9) {
                                                 ArchiveEntryRowIconView(entry: entry)
 
-                                                VStack(alignment: .leading, spacing: 2) {
+                                                VStack(alignment: .leading, spacing: 1.5) {
                                                     Text(entry.name)
-                                                        .font(.system(size: 13, weight: .medium))
+                                                        .font(.system(size: 12.5, weight: .medium))
                                                         .foregroundStyle(isSelected ? .white : .primary)
                                                         .lineLimit(1)
 
@@ -2169,19 +1970,19 @@ public struct CompleteDeskView: View {
                                             Spacer()
 
                                             Text(entry.type == .directory ? "--" : ByteCountFormatter.string(fromByteCount: entry.uncompressedSize, countStyle: .file))
-                                                .font(.system(size: 12, weight: .medium, design: .monospaced))
-                                                .foregroundStyle(isSelected ? .white : .secondary)
-                                                .frame(width: 100, alignment: .leading)
+                                                .font(.system(size: 11.5, design: .monospaced))
+                                                .foregroundStyle(isSelected ? .white.opacity(0.9) : .secondary)
+                                                .frame(width: 96, alignment: .leading)
 
                                             Text(entryDateFormatted(entry: entry))
-                                                .font(.system(size: 12, design: .monospaced))
-                                                .foregroundStyle(isSelected ? .white : .secondary)
-                                                .frame(width: 180, alignment: .leading)
+                                                .font(.system(size: 11.5, design: .monospaced))
+                                                .foregroundStyle(isSelected ? .white.opacity(0.9) : .secondary)
+                                                .frame(width: 168, alignment: .leading)
                                         }
-                                        .padding(.horizontal, 14)
-                                        .padding(.vertical, 7)
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 6)
                                         .background(
-                                            RoundedRectangle(cornerRadius: 6)
+                                            RoundedRectangle(cornerRadius: 6, style: .continuous)
                                                 .fill(isSelected ? Color.accentColor : Color.clear)
                                         )
                                         .contentShape(Rectangle())
@@ -2198,257 +1999,200 @@ public struct CompleteDeskView: View {
                                         .onTapGesture(count: 1) {
                                             session.selectEntry(entry)
                                         }
-                                    .contextMenu {
-                                        if entry.isNestedArchive {
-                                            Button {
-                                                Task { await session.openNestedArchive(entry: entry) }
-                                            } label: {
-                                                Label("进入内部压缩包浏览", systemImage: "arrow.right.doc.on.clipboard")
+                                        .contextMenu {
+                                            if entry.isNestedArchive {
+                                                Button {
+                                                    Task { await session.openNestedArchive(entry: entry) }
+                                                } label: {
+                                                    Label("进入内部压缩包浏览", systemImage: "arrow.right.doc.on.clipboard")
+                                                }
+
+                                                Button {
+                                                    Task { await session.extractNestedArchiveEntryDirectly(entry) }
+                                                } label: {
+                                                    Label("直接解压内部压缩包到同名文件夹", systemImage: "square.stack.3d.down.right")
+                                                }
+
+                                                Divider()
                                             }
 
                                             Button {
-                                                Task { await session.extractNestedArchiveEntryDirectly(entry) }
+                                                session.selectEntry(entry)
+                                                session.toggleQuickLookForSelected()
                                             } label: {
-                                                Label("直接解压内部压缩包到同名文件夹", systemImage: "square.stack.3d.down.right")
+                                                Label("系统快速预览 (空格)", systemImage: "eye")
+                                            }
+
+                                            Button {
+                                                session.selectEntry(entry)
+                                                session.copySelectedEntry()
+                                            } label: {
+                                                Label("拷贝 (⌘C)", systemImage: "doc.on.doc")
+                                            }
+
+                                            Button {
+                                                session.selectEntry(entry)
+                                                session.duplicateSelectedEntry()
+                                            } label: {
+                                                Label("创建副本 (⌘D)", systemImage: "plus.square.on.square")
+                                            }
+
+                                            Button {
+                                                session.pasteFromClipboard()
+                                            } label: {
+                                                Label("粘贴至此 (⌘V)", systemImage: "doc.on.clipboard")
+                                            }
+
+                                            Button {
+                                                session.promptRename(for: entry)
+                                            } label: {
+                                                Label("重命名... (Return)", systemImage: "pencil")
                                             }
 
                                             Divider()
-                                        }
 
-                                        Button {
-                                            session.selectEntry(entry)
-                                            session.toggleQuickLookForSelected()
-                                        } label: {
-                                            Label("系统快速预览 (空格)", systemImage: "eye")
-                                        }
-
-                                        Button {
-                                            session.selectEntry(entry)
-                                            session.copySelectedEntry()
-                                        } label: {
-                                            Label("拷贝 (⌘C)", systemImage: "doc.on.doc")
-                                        }
-
-                                        Button {
-                                            session.selectEntry(entry)
-                                            session.duplicateSelectedEntry()
-                                        } label: {
-                                            Label("创建副本 (⌘D)", systemImage: "plus.square.on.square")
-                                        }
-
-                                        Button {
-                                            session.pasteFromClipboard()
-                                        } label: {
-                                            Label("粘贴至此 (⌘V)", systemImage: "doc.on.clipboard")
-                                        }
-
-                                        Button {
-                                            session.promptRename(for: entry)
-                                        } label: {
-                                            Label("重命名... (Return)", systemImage: "pencil")
-                                        }
-
-                                        Divider()
-
-                                        let actions = PureActionsRouter.resolveActions(for: entry)
-                                        ForEach(actions) { act in
-                                            Button {
-                                                Task {
-                                                    let msg = try? await PureActionsRouter.execute(action: act.kind, for: entry, session: session)
-                                                    session.statusMessage = msg ?? "已执行 \(act.title)"
+                                            let actions = PureActionsRouter.resolveActions(for: entry)
+                                            ForEach(actions) { act in
+                                                Button {
+                                                    Task {
+                                                        let msg = try? await PureActionsRouter.execute(action: act.kind, for: entry, session: session)
+                                                        session.statusMessage = msg ?? "已执行 \(act.title)"
+                                                    }
+                                                } label: {
+                                                    Label(act.title, systemImage: act.systemImage)
                                                 }
-                                            } label: {
-                                                Label(act.title, systemImage: act.systemImage)
                                             }
-                                        }
 
-                                        Divider()
+                                            Divider()
 
-                                        Button(role: .destructive) {
-                                            session.stageDelete(entries: [entry])
-                                        } label: {
-                                            Label("从归档中删除", systemImage: "trash")
+                                            Button(role: .destructive) {
+                                                session.stageDelete(entries: [entry])
+                                            } label: {
+                                                Label("从归档中删除", systemImage: "trash")
+                                            }
                                         }
                                     }
                                 }
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 6)
                             }
-                            .padding(.horizontal, 18)
-                            .padding(.top, 4)
-                            .padding(.bottom, 80) // Dock breathing room
-                        }
-                        .onChange(of: session.selectedEntryID) { _, newID in
-                            if let id = newID {
-                                withAnimation(.easeInOut(duration: 0.15)) {
-                                    proxy.scrollTo(id, anchor: nil)
+                            .background(colorScheme == .dark ? Color(NSColor.windowBackgroundColor) : Color(NSColor.textBackgroundColor))
+                            .onChange(of: session.selectedEntryID) { _, newID in
+                                if let id = newID {
+                                    withAnimation(.easeInOut(duration: 0.15)) {
+                                        proxy.scrollTo(id, anchor: nil)
+                                    }
                                 }
                             }
                         }
                     }
-                    }
-                }
 
-                // Bottom Floating Control Dock
-                HStack(spacing: 12) {
-                    // Left Capsule: [Pin Switch] [Capsule Switch]
-                    HStack(spacing: 8) {
-                        Button {
-                            session.isPinnedOnTop.toggle()
-                        } label: {
-                            Image(systemName: session.isPinnedOnTop ? "pin.fill" : "pin")
-                                .font(.system(size: 11, weight: .bold))
-                                .foregroundStyle(session.isPinnedOnTop ? Color(red: 0.88, green: 0.60, blue: 0.05) : Color.primary)
-                                .frame(width: 26, height: 26)
-                                .background(session.isPinnedOnTop ? Color(red: 0.88, green: 0.60, blue: 0.05).opacity(0.18) : (colorScheme == .dark ? Color(white: 0.22) : Color(white: 0.90)))
-                                .clipShape(Circle())
-                        }
-                        .buttonStyle(.plain)
-                        .help(session.isPinnedOnTop ? "取消窗口置顶" : "置顶当前窗口")
+                    Divider()
 
-                        Button {
-                            session.toggleWindowMode()
-                        } label: {
-                            Image(systemName: "arrow.down.right.and.arrow.up.left")
-                                .font(.system(size: 11, weight: .bold))
-                                .foregroundStyle(Color.primary)
-                                .frame(width: 26, height: 26)
-                                .background(colorScheme == .dark ? Color(white: 0.22) : Color(white: 0.90))
-                                .clipShape(Circle())
-                        }
-                        .buttonStyle(.plain)
-                        .help("收起为 Pure Capsule 胶囊浮窗")
-                    }
-                    .padding(3)
-                    .background(Color(NSColor.controlBackgroundColor))
-                    .cornerRadius(18)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 18)
-                            .stroke(Color(NSColor.separatorColor).opacity(0.35), lineWidth: 1)
-                    )
-                    .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.35 : 0.08), radius: 4, y: 2)
-
-                    // Pure Actions button in non-DMG mode: 快捷动作按钮在钉住关闭右侧齐平空余区域
-                    if session.currentDescriptor?.format != .dmg,
-                       let entry = session.selectedEntryPreview?.entry ?? (session.selectedEntryID.flatMap { selID in session.displayedEntries.first(where: { $0.id == selID }) }) {
-                        let actions = PureActionsRouter.resolveActions(for: entry)
-                        if let prime = actions.first {
+                    // Plan 1 Native Docked Bottom Action Bar
+                    HStack(spacing: 10) {
+                        if session.currentDescriptor?.format != .dmg,
+                           let entry = session.selectedEntryPreview?.entry ?? (session.selectedEntryID.flatMap { selID in session.displayedEntries.first(where: { $0.id == selID }) }),
+                           let prime = PureActionsRouter.resolveActions(for: entry).first {
                             Button {
                                 Task {
                                     let msg = try? await PureActionsRouter.execute(action: prime.kind, for: entry, session: session)
                                     session.statusMessage = msg ?? "已完成"
                                 }
                             } label: {
-                                HStack(spacing: 6) {
+                                HStack(spacing: 5) {
                                     Image(systemName: prime.systemImage.isEmpty ? "bolt.fill" : prime.systemImage)
-                                        .font(.system(size: 12))
-                                        .foregroundStyle(.yellow)
+                                        .font(.system(size: 11, weight: .semibold))
+                                        .foregroundStyle(Color.accentColor)
                                     Text(prime.title)
-                                        .font(.system(size: 12, weight: .bold))
+                                        .font(.system(size: 11.5, weight: .semibold))
+                                        .lineLimit(1)
                                 }
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 6)
+                                .foregroundStyle(.primary)
+                                .padding(.horizontal, 10)
+                                .frame(height: 24)
                                 .background(
-                                    LinearGradient(
-                                        colors: [Color(red: 0.22, green: 0.62, blue: 1.0), Color(red: 0.05, green: 0.48, blue: 0.98)],
-                                        startPoint: .leading,
-                                        endPoint: .trailing
-                                    )
+                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                        .fill(Color.accentColor.opacity(0.14))
                                 )
-                                .cornerRadius(16)
-                                .shadow(color: Color(red: 0.05, green: 0.48, blue: 0.98).opacity(0.4), radius: 6, y: 2)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                        .stroke(Color.accentColor.opacity(0.45), lineWidth: 0.5)
+                                )
                             }
                             .buttonStyle(.plain)
+                            .help("智能操作：\(prime.title)")
+                        } else {
+                            Text("共 \(session.displayedEntries.count) 个项目")
+                                .font(.system(size: 11.5))
+                                .foregroundStyle(.secondary)
                         }
-                    }
 
-                    Spacer()
+                        Spacer()
 
-                    // Right Capsule:
-                    // If DMG: "dmg的时候替换全部解压位置没问题，dmg下预览按钮就不需要了"
-                    if session.currentDescriptor?.format == .dmg {
-                        if let app = session.diskImagePresentation?.applicationBundleEntries.first {
-                            Button {
-                                Task {
-                                    let msg = try? await PureActionsRouter.execute(action: .installApplication, for: app, session: session)
-                                    session.statusMessage = msg ?? "已完成安装"
+                        if session.currentDescriptor?.format == .dmg {
+                            if let app = session.diskImagePresentation?.applicationBundleEntries.first {
+                                Button {
+                                    Task {
+                                        let msg = try? await PureActionsRouter.execute(action: .installApplication, for: app, session: session)
+                                        session.statusMessage = msg ?? "已完成安装"
+                                    }
+                                } label: {
+                                    HStack(spacing: 5) {
+                                        Image(systemName: "arrow.down.app.fill")
+                                            .font(.system(size: 11))
+                                        Text("安装应用")
+                                            .font(.system(size: 11.5, weight: .semibold))
+                                        Text("↩")
+                                            .font(.system(size: 9.5, weight: .semibold))
+                                            .padding(.horizontal, 4)
+                                            .padding(.vertical, 0.5)
+                                            .background(Color.white.opacity(0.22))
+                                            .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
+                                    }
                                 }
-                            } label: {
-                                HStack(spacing: 6) {
-                                    Image(systemName: "arrow.down.app.fill")
-                                        .font(.system(size: 12))
-                                        .foregroundStyle(.yellow)
-                                    Text("安装应用")
-                                        .font(.system(size: 12, weight: .bold))
-                                    Text("↩")
-                                        .font(.system(size: 10, weight: .bold))
-                                        .padding(.horizontal, 4)
-                                        .padding(.vertical, 1)
-                                        .background(Color.white.opacity(0.25))
-                                        .cornerRadius(3)
-                                }
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 6)
-                                .background(
-                                    LinearGradient(
-                                        colors: [Color(red: 0.22, green: 0.62, blue: 1.0), Color(red: 0.05, green: 0.48, blue: 0.98)],
-                                        startPoint: .leading,
-                                        endPoint: .trailing
-                                    )
-                                )
-                                .cornerRadius(18)
-                                .shadow(color: Color(red: 0.05, green: 0.48, blue: 0.98).opacity(0.45), radius: 6, y: 2)
+                                .buttonStyle(.borderedProminent)
+                                .controlSize(.small)
+                                .keyboardShortcut(.return, modifiers: [])
                             }
-                            .buttonStyle(.plain)
-                            .keyboardShortcut(.return, modifiers: [])
-                        }
-                    } else {
-                        // Non-DMG Right Capsule: [eye] 预览 [空格] | [tray] 全部解压 [回车] ▾
-                        HStack(spacing: 8) {
+                        } else {
                             Button {
                                 session.toggleQuickLookForSelected()
                             } label: {
-                                HStack(spacing: 5) {
+                                HStack(spacing: 4) {
                                     Image(systemName: "eye")
-                                        .font(.system(size: 12))
+                                        .font(.system(size: 11))
                                     Text("预览")
-                                        .font(.system(size: 12, weight: .medium))
-                                        .lineLimit(1)
+                                        .font(.system(size: 11.5, weight: .medium))
                                         .fixedSize(horizontal: true, vertical: false)
                                     Text("空格")
-                                        .font(.system(size: 9, weight: .semibold))
+                                        .font(.system(size: 9.5, weight: .medium))
+                                        .foregroundStyle(.secondary)
                                         .padding(.horizontal, 4)
-                                        .padding(.vertical, 1)
-                                        .background(colorScheme == .dark ? Color(white: 0.3) : Color(white: 0.85))
-                                        .cornerRadius(3)
+                                        .padding(.vertical, 0.5)
+                                        .background(Color(NSColor.separatorColor).opacity(0.22))
+                                        .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
                                 }
-                                .foregroundStyle(.primary)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
                             .help("快速预览 (空格)")
                             .keyboardShortcut(.space, modifiers: [])
 
                             ExtractAllSplitButton(session: session, showsReturnBadge: true)
                         }
-                        .padding(3)
-                        .background(Color(NSColor.controlBackgroundColor))
-                        .cornerRadius(18)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 18)
-                                .stroke(Color(NSColor.separatorColor).opacity(0.35), lineWidth: 1)
-                        )
-                        .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.35 : 0.08), radius: 4, y: 2)
                     }
+                    .padding(.horizontal, 14)
+                    .frame(height: 40)
+                    .background(Color(NSColor.windowBackgroundColor))
                 }
-                .padding(.horizontal, 22)
-                .padding(.bottom, 16)
-            }
 
-            // Unified right Inspector across all views (Icons, List, Columns)
-            Divider()
-            inspectorPane
-                .frame(width: 290)
-                .background(Color(NSColor.controlBackgroundColor))
+                // Permanent Right Inspector (290pt)
+                Divider()
+                inspectorPane
+                    .frame(width: 290)
+                    .background(Color(NSColor.windowBackgroundColor))
+            }
         }
         .frame(minWidth: 860, maxWidth: .infinity, minHeight: 560, maxHeight: .infinity)
         .sheet(isPresented: $session.isShowingRenameSheet) {
@@ -2653,59 +2397,37 @@ public struct CompleteDeskView: View {
                         }
 
                         HStack(spacing: 8) {
-                            Button {
+                            Button("进入内部浏览") {
                                 Task { await session.openNestedArchive(entry: preview.entry) }
-                            } label: {
-                                HStack(spacing: 4) {
-                                    Image(systemName: "arrow.right.circle.fill")
-                                        .font(.system(size: 11))
-                                    Text("进入内部浏览")
-                                        .font(.system(size: 11.5, weight: .semibold))
-                                }
-                                .foregroundStyle(.white)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 6)
-                                .background(Color.accentColor)
-                                .cornerRadius(7)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.small)
+                            .frame(maxWidth: .infinity)
 
-                            Button {
+                            Button("直接解压") {
                                 Task { await session.extractNestedArchiveEntryDirectly(preview.entry) }
-                            } label: {
-                                HStack(spacing: 4) {
-                                    Image(systemName: "tray.and.arrow.up")
-                                        .font(.system(size: 11))
-                                    Text("直接解压")
-                                        .font(.system(size: 11.5, weight: .medium))
-                                }
-                                .foregroundStyle(.primary)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 6)
-                                .background(Color(NSColor.controlBackgroundColor))
-                                .cornerRadius(7)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 7)
-                                        .stroke(Color(NSColor.separatorColor).opacity(0.5), lineWidth: 1)
-                                )
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
                             .help("直接将此内部压缩包解压到外部同名文件夹")
                         }
                     }
                     .padding(12)
-                    .frame(height: 265)
+                    .frame(height: 255)
                     .background(
-                        RoundedRectangle(cornerRadius: 14)
-                            .fill(Color(NSColor.windowBackgroundColor))
-                            .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(colorScheme == .dark ? Color(NSColor.controlBackgroundColor) : Color(NSColor.textBackgroundColor))
                     )
-                    .padding(.horizontal, 20)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .stroke(Color(NSColor.separatorColor).opacity(0.45), lineWidth: 0.5)
+                    )
+                    .padding(.horizontal, 16)
                 } else if let mediaURL = preview.mediaFileURL, let vData = preview.videoMetadata {
                     // Video Interactive Player in Inspector
                     InspectorVideoPlayerView(url: mediaURL, metadata: vData, entryName: preview.entry.name, session: session)
                         .id(mediaURL)
-                        .padding(.horizontal, 20)
+                        .padding(.horizontal, 16)
                 } else if let mediaURL = preview.mediaFileURL, let aData = preview.audioMetadata {
                     // Audio Interactive Waveform Player in Inspector
                     InspectorAudioPlayerView(url: mediaURL, metadata: aData, entryName: preview.entry.name, session: session)
@@ -2713,43 +2435,46 @@ public struct CompleteDeskView: View {
                 } else {
                     // Large Card with Rendered Thumbnail Preview (Images, 3D, PDF, Text, Folders)
                     ZStack {
-                        RoundedRectangle(cornerRadius: 14)
-                            .fill(Color(NSColor.windowBackgroundColor))
-                            .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(colorScheme == .dark ? Color(NSColor.controlBackgroundColor) : Color(NSColor.textBackgroundColor))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .stroke(Color(NSColor.separatorColor).opacity(0.45), lineWidth: 0.5)
+                            )
 
                         if let img = preview.image {
                             Image(nsImage: img)
                                 .resizable()
                                 .scaledToFit()
                                 .padding(8)
-                                .cornerRadius(8)
+                                .cornerRadius(6)
                         } else if let modelURL = preview.model3DURL {
                             Model3DPreviewView(fileURL: modelURL)
-                                .cornerRadius(8)
+                                .cornerRadius(6)
                                 .padding(4)
                         } else if preview.entry.type == .directory {
-                            Image(nsImage: nativeFinderIcon(for: preview.entry, size: 88))
+                            Image(nsImage: nativeFinderIcon(for: preview.entry, size: 84))
                                 .resizable()
                                 .scaledToFit()
-                                .frame(width: 88, height: 88)
+                                .frame(width: 84, height: 84)
                         } else if let text = preview.textContent, !text.isEmpty {
                             MarkdownTextPreviewView(text: text)
-                                .padding(12)
+                                .padding(10)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         } else {
                             VStack(spacing: 8) {
-                                Image(nsImage: nativeFinderIcon(for: preview.entry, size: 72))
+                                Image(nsImage: nativeFinderIcon(for: preview.entry, size: 68))
                                     .resizable()
                                     .scaledToFit()
-                                    .frame(width: 72, height: 72)
+                                    .frame(width: 68, height: 68)
                                 Text(preview.entry.name)
                                     .font(.caption)
-                                    .foregroundStyle(.primary)
+                                    .foregroundStyle(.secondary)
                             }
                         }
                     }
-                    .frame(height: 250)
-                    .padding(.horizontal, 20)
+                    .frame(height: 220)
+                    .padding(.horizontal, 16)
                     .contentShape(Rectangle())
                     .onTapGesture {
                         session.toggleQuickLookForSelected()
@@ -2862,18 +2587,10 @@ public struct CompleteDeskView: View {
                         Button {
                             Task { await session.testCurrentArchiveIntegrity() }
                         } label: {
-                            HStack(spacing: 5) {
-                                Image(systemName: "checkmark.shield")
-                                Text("测试归档完整性")
-                            }
-                            .font(.system(size: 11.5, weight: .medium))
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 5)
-                            .background(Color.accentColor.opacity(0.12))
-                            .clipShape(Capsule())
-                            .foregroundStyle(Color.accentColor)
+                            Label("测试归档完整性", systemImage: "checkmark.shield")
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
                         .padding(.top, 4)
                     } else {
                         Text("选中条目以查看项目详情")
@@ -3159,260 +2876,225 @@ public struct MenuBarShelfView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            // MARK: - Top Header (Matching Pure Shelf Design)
+            // Native Popover Top Header: Pure Shelf title + 4 borderless macOS icon controls
             HStack(spacing: 6) {
-                // Left: Logo + App Name + Capsule Badge (Clicking opens main window)
                 Button {
                     session.openMainWindow()
                 } label: {
-                    PureZipBrandBadgeView("Shelf", logoSize: 26)
+                    Text("Pure Shelf")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(.primary)
                 }
                 .buttonStyle(.plain)
                 .help("点击打开主窗口")
 
                 Spacer(minLength: 8)
 
-                // Right 4 Circular Action Buttons (Uniform 26x26 styling)
-                HStack(spacing: 5) {
-                    // 1. Open Main Window Button (打开主窗口)
+                HStack(spacing: 2) {
                     Button {
                         session.openMainWindow()
                     } label: {
                         Image(systemName: "macwindow")
-                            .font(.system(size: 10.5, weight: .semibold))
+                            .font(.system(size: 11.5, weight: .medium))
                             .foregroundStyle(.secondary)
-                            .frame(width: 26, height: 26)
-                            .background(colorScheme == .dark ? Color(white: 0.22) : Color.white)
-                            .clipShape(Circle())
-                            .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.30 : 0.08), radius: 3, x: 0, y: 1)
+                            .frame(width: 24, height: 24)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .help("打开主窗口")
 
-                    // 2. Pin Button (固定)
                     Button {
                         isPinned.toggle()
                         prefs.pureShelfKeepWindowPinned = isPinned
                         PureZipStatusItemController.shared?.setPinned(isPinned)
                     } label: {
                         Image(systemName: isPinned ? "pin.fill" : "pin")
-                            .font(.system(size: 10.5, weight: .semibold))
-                            .foregroundStyle(isPinned ? Color(red: 0.88, green: 0.60, blue: 0.05) : .secondary)
-                            .frame(width: 26, height: 26)
-                            .background(isPinned ? Color(red: 0.88, green: 0.60, blue: 0.05).opacity(0.18) : (colorScheme == .dark ? Color(white: 0.22) : Color.white))
-                            .clipShape(Circle())
-                            .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.30 : 0.08), radius: 3, x: 0, y: 1)
+                            .font(.system(size: 11.5, weight: .medium))
+                            .foregroundStyle(isPinned ? Color.accentColor : .secondary)
+                            .frame(width: 24, height: 24)
+                            .background(
+                                RoundedRectangle(cornerRadius: 5.5, style: .continuous)
+                                    .fill(isPinned ? Color.accentColor.opacity(0.14) : Color.clear)
+                            )
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .help(isPinned ? "取消浮窗固定" : "固定 Pure Shelf 浮窗")
 
-                    // 3. Settings Button (偏好设置)
                     Button {
-                        session.openSettings(tab: .pureShelf)
+                        session.openSettings(tab: .shelfActions)
                     } label: {
-                        Image(systemName: "gearshape.fill")
-                            .font(.system(size: 10.5, weight: .semibold))
+                        Image(systemName: "gearshape")
+                            .font(.system(size: 11.5, weight: .medium))
                             .foregroundStyle(.secondary)
-                            .frame(width: 26, height: 26)
-                            .background(colorScheme == .dark ? Color(white: 0.22) : Color.white)
-                            .clipShape(Circle())
-                            .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.30 : 0.08), radius: 3, x: 0, y: 1)
+                            .frame(width: 24, height: 24)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .help("Pure Shelf 偏好设置...")
 
-                    // 4. Close Button (关闭浮窗 - 只关闭浮窗，绝不关闭主程序)
                     Button {
                         PureZipStatusItemController.shared?.closePopover()
                     } label: {
                         Image(systemName: "xmark")
-                            .font(.system(size: 9.5, weight: .bold))
+                            .font(.system(size: 10.5, weight: .semibold))
                             .foregroundStyle(.secondary)
-                            .frame(width: 26, height: 26)
-                            .background(colorScheme == .dark ? Color(white: 0.22) : Color.white)
-                            .clipShape(Circle())
-                            .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.30 : 0.08), radius: 3, x: 0, y: 1)
+                            .frame(width: 24, height: 24)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .help("关闭浮窗")
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.top, 10)
-            .padding(.bottom, 8)
+            .padding(.horizontal, 12)
+            .frame(height: 38)
 
-            // MARK: - Inner Shelf Card Container
-            ZStack {
-                RoundedRectangle(cornerRadius: 16)
-                    .fill(colorScheme == .dark ? Color(white: 0.16) : Color(white: 0.93))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 16)
-                            .stroke(
-                                isTargeted ? Color(red: 0.05, green: 0.48, blue: 0.98) : (colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06)),
-                                lineWidth: isTargeted ? 2.5 : 1
-                            )
-                    )
+            Divider()
 
+            // Main Content / Drop Area
+            Group {
                 if session.shelfItems.isEmpty {
-                    // Empty State: Subtle Watermark + Large Tray Icon + Drop Area
                     VStack(spacing: 8) {
                         Spacer()
-
                         Image(systemName: "tray.and.arrow.down")
-                            .font(.system(size: 54, weight: .ultraLight))
-                            .foregroundStyle(isTargeted ? Color(red: 0.05, green: 0.48, blue: 0.98) : (colorScheme == .dark ? Color(white: 0.40) : Color(white: 0.62)))
+                            .font(.system(size: 36, weight: .light))
+                            .foregroundStyle(isTargeted ? Color.accentColor : .secondary)
 
-                        if isTargeted {
-                            Text("松手添加至 Pure Shelf")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(Color(red: 0.05, green: 0.48, blue: 0.98))
-                        } else {
-                            Text("可从访达拖入文件，或点击添加")
-                                .font(.system(size: 11))
-                                .foregroundStyle(colorScheme == .dark ? Color(white: 0.65) : Color(white: 0.55))
-                        }
-
+                        Text(isTargeted ? "松手添加至 Pure Shelf" : "可从访达拖入文件，或点击添加")
+                            .font(.system(size: 11.5, weight: isTargeted ? .semibold : .regular))
+                            .foregroundStyle(isTargeted ? Color.accentColor : .secondary)
                         Spacer()
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(colorScheme == .dark ? Color.white.opacity(0.03) : Color.black.opacity(0.02))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .strokeBorder(
+                                isTargeted ? Color.accentColor : Color(NSColor.separatorColor).opacity(0.65),
+                                style: StrokeStyle(lineWidth: isTargeted ? 2 : 1, dash: isTargeted ? [] : [5, 4])
+                            )
+                    )
+                    .padding(12)
                     .contentShape(Rectangle())
                     .onTapGesture {
                         promptAddFiles()
                     }
                 } else {
-                    // Populated State: Item List + Bottom Actions
-                    VStack(spacing: 0) {
-                        ScrollView {
-                            LazyVStack(spacing: 6) {
-                                ForEach(session.shelfItems, id: \.self) { url in
-                                    HStack(spacing: 8) {
-                                        Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
-                                            .resizable()
+                    ScrollView {
+                        LazyVStack(spacing: 2) {
+                            ForEach(session.shelfItems, id: \.self) { url in
+                                HStack(spacing: 9) {
+                                    Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
+                                        .resizable()
+                                        .frame(width: 20, height: 20)
+
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text(url.lastPathComponent)
+                                            .font(.system(size: 12, weight: .medium))
+                                            .foregroundStyle(.primary)
+                                            .lineLimit(1)
+
+                                        Text(fileSizeString(for: url))
+                                            .font(.system(size: 10.5))
+                                            .foregroundStyle(.secondary)
+                                    }
+
+                                    Spacer()
+
+                                    Button {
+                                        session.removeFromShelf(url)
+                                    } label: {
+                                        Image(systemName: "xmark")
+                                            .font(.system(size: 10, weight: .medium))
+                                            .foregroundStyle(.secondary)
                                             .frame(width: 20, height: 20)
-
-                                        VStack(alignment: .leading, spacing: 1) {
-                                            Text(url.lastPathComponent)
-                                                .font(.system(size: 12, weight: .medium))
-                                                .foregroundStyle(.primary)
-                                                .lineLimit(1)
-
-                                            Text(fileSizeString(for: url))
-                                                .font(.system(size: 10))
-                                                .foregroundStyle(.secondary)
-                                        }
-
-                                        Spacer()
-
-                                        Button {
-                                            session.removeFromShelf(url)
-                                        } label: {
-                                            Image(systemName: "xmark.circle.fill")
-                                                .font(.system(size: 13))
-                                                .foregroundStyle(.secondary)
-                                        }
-                                        .buttonStyle(.plain)
+                                            .contentShape(Rectangle())
                                     }
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 6)
-                                    .background(colorScheme == .dark ? Color(white: 0.22) : Color.white)
-                                    .cornerRadius(8)
-                                    .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.20 : 0.04), radius: 3, y: 1)
-                                    .onDrag {
-                                        makeShelfItemProvider(for: url)
-                                    }
-                                    .contextMenu {
-                                        Button("在访达中显示") {
-                                            NSWorkspace.shared.activateFileViewerSelecting([url])
-                                        }
-                                        Button("从暂存盒移出") {
-                                            session.removeFromShelf(url)
-                                        }
-                                    }
+                                    .buttonStyle(.plain)
                                 }
-                            }
-                            .padding(10)
-                        }
-
-                        Divider()
-
-                        HStack {
-                            Text("共 \(session.shelfItems.count) 项 (\(totalShelfSizeString))")
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundStyle(.secondary)
-
-                            Spacer()
-
-                            if session.isBusy {
-                                HStack(spacing: 6) {
-                                    ProgressView()
-                                        .controlSize(.small)
-                                    if let frac = session.progressFraction, frac > 0 {
-                                        Text("\(Int(frac * 100))%")
-                                            .font(.system(size: 11, weight: .medium, design: .monospaced))
-                                            .foregroundStyle(.secondary)
-                                    } else {
-                                        Text("处理中...")
-                                            .font(.system(size: 11))
-                                            .foregroundStyle(.secondary)
-                                    }
-                                }
-                            } else {
-                                Button("清空") {
-                                    session.clearShelf()
-                                }
-                                .font(.system(size: 11))
-                                .buttonStyle(.plain)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 4)
-                                .background(colorScheme == .dark ? Color(white: 0.24) : Color.white)
-                                .foregroundStyle(.primary)
-                                .cornerRadius(6)
-
-                                Button("打包") {
-                                    session.quickPackageShelf()
-                                }
-                                .font(.system(size: 11, weight: .semibold))
-                                .buttonStyle(.plain)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 4)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
                                 .background(
-                                    LinearGradient(
-                                        colors: [Color(red: 0.05, green: 0.48, blue: 0.98), Color(red: 0.02, green: 0.36, blue: 0.85)],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
+                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                        .fill(colorScheme == .dark ? Color.white.opacity(0.04) : Color.black.opacity(0.025))
                                 )
-                                .foregroundStyle(.white)
-                                .clipShape(Capsule())
+                                .onDrag {
+                                    makeShelfItemProvider(for: url)
+                                }
+                                .contextMenu {
+                                    Button("在访达中显示") {
+                                        NSWorkspace.shared.activateFileViewerSelecting([url])
+                                    }
+                                    Button("从暂存盒移出") {
+                                        session.removeFromShelf(url)
+                                    }
+                                }
                             }
                         }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 8)
-                        .background(colorScheme == .dark ? Color(white: 0.13) : Color(white: 0.89))
+                        .padding(8)
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .stroke(isTargeted ? Color.accentColor : Color.clear, lineWidth: 2)
+                            .padding(4)
+                    )
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.bottom, 12)
-            .frame(height: 275)
             .onDrop(of: [.fileURL], isTargeted: $isTargeted) { providers in
                 handleDrop(providers: providers)
             }
+
+            if !session.shelfItems.isEmpty {
+                Divider()
+
+                HStack(spacing: 8) {
+                    Text("共 \(session.shelfItems.count) 项 (\(totalShelfSizeString))")
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(.secondary)
+
+                    Spacer()
+
+                    if session.isBusy {
+                        HStack(spacing: 6) {
+                            ProgressView()
+                                .controlSize(.small)
+                            if let frac = session.progressFraction, frac > 0 {
+                                Text("\(Int(frac * 100))%")
+                                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                                    .foregroundStyle(.secondary)
+                            } else {
+                                Text("处理中...")
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    } else {
+                        Button("清空") {
+                            session.clearShelf()
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+
+                        Button("打包") {
+                            session.quickPackageShelf()
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.small)
+                    }
+                }
+                .padding(.horizontal, 12)
+                .frame(height: 40)
+                .background(Color(NSColor.windowBackgroundColor).opacity(0.5))
+            }
         }
         .frame(width: 350, height: 350)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(colorScheme == .dark ? Color(red: 0.12, green: 0.12, blue: 0.14) : Color(white: 0.98))
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(colorScheme == .dark ? Color.white.opacity(0.12) : Color.black.opacity(0.08), lineWidth: 1)
-        )
-        .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.40 : 0.12), radius: 12, x: 0, y: 5)
         .contextMenu {
             Button("偏好设置...") {
-                session.openSettings(tab: .pureShelf)
+                session.openSettings(tab: .shelfActions)
             }
             if !session.shelfItems.isEmpty {
                 Divider()

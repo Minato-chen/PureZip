@@ -270,444 +270,356 @@ public struct ArchiveCreationDialogView: View {
 
     private var dialogContent: some View {
         VStack(spacing: 0) {
-            // Fixed Header
+            // Native Sheet Header
             HStack(spacing: 8) {
-                // Capsule emblem
-                ZStack {
-                    RoundedRectangle(cornerRadius: 6)
-                        .fill(
-                            LinearGradient(
-                                colors: [Color(red: 0.85, green: 0.25, blue: 0.45), Color(red: 0.05, green: 0.48, blue: 0.98)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .frame(width: 22, height: 26)
-
-                    RoundedRectangle(cornerRadius: 3)
-                        .fill(Color.white.opacity(0.85))
-                        .frame(width: 4, height: 16)
-                }
-
                 Text("创建压缩包")
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.system(size: 14.5, weight: .bold))
                     .foregroundStyle(.primary)
 
                 Spacer()
             }
-            .padding(.horizontal, 22)
-            .padding(.top, 18)
-            .padding(.bottom, 12)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 13)
+            .background(Color(NSColor.windowBackgroundColor))
 
             Divider()
 
             // Scrollable Content Body
             ScrollView(.vertical, showsIndicators: true) {
-                VStack(spacing: 16) {
+                VStack(spacing: 14) {
                     if model.isMediaDominated {
                         HStack(spacing: 8) {
                             Image(systemName: "bolt.fill")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(Color(red: 0.98, green: 0.55, blue: 0.05))
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(.orange)
 
                             Text("检测到含 \(model.detectedMediaCount) 个多媒体文件（本身已高度压缩），已推荐「极速仅存储」以实现秒级快速打包。")
-                                .font(.system(size: 12))
+                                .font(.system(size: 11.5))
                                 .foregroundStyle(.primary)
 
                             Spacer()
                         }
-                        .padding(.horizontal, 14)
+                        .padding(.horizontal, 12)
                         .padding(.vertical, 8)
-                        .background(Color(red: 0.98, green: 0.55, blue: 0.05).opacity(0.12))
-                        .cornerRadius(8)
+                        .background(Color.orange.opacity(0.11))
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                         .overlay(
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(Color(red: 0.98, green: 0.55, blue: 0.05).opacity(0.25), lineWidth: 1)
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .stroke(Color.orange.opacity(0.30), lineWidth: 0.5)
                         )
                     }
 
                     // Top Inputs Row: [名称] & [存储位置]
-                    HStack(spacing: 16) {
-                // Name Field
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("名称")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
+                    HStack(spacing: 14) {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("名称")
+                                .font(.system(size: 11.5, weight: .medium))
+                                .foregroundStyle(.secondary)
 
-                    TextField("", text: $model.archiveStem)
-                        .textFieldStyle(.plain)
-                        .font(.system(size: 13, weight: .medium))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 7)
-                        .background(Color(NSColor.controlBackgroundColor))
-                        .cornerRadius(8)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(Color(NSColor.separatorColor).opacity(0.4), lineWidth: 1)
-                        )
-                }
-                .frame(maxWidth: .infinity)
+                            TextField("", text: $model.archiveStem)
+                                .textFieldStyle(.roundedBorder)
+                                .font(.system(size: 12.5))
+                        }
+                        .frame(maxWidth: .infinity)
 
-                // Destination Picker
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("存储位置")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("存储位置")
+                                .font(.system(size: 11.5, weight: .medium))
+                                .foregroundStyle(.secondary)
 
-                    Button {
-                        model.chooseDestinationFolder()
-                    } label: {
+                            Button {
+                                model.chooseDestinationFolder()
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "folder")
+                                        .font(.system(size: 12, weight: .medium))
+                                        .foregroundStyle(Color.accentColor)
+
+                                    Text(model.destinationDirectory.lastPathComponent)
+                                        .font(.system(size: 12.5))
+                                        .foregroundStyle(.primary)
+                                        .lineLimit(1)
+
+                                    Spacer()
+
+                                    Image(systemName: "chevron.up.chevron.down")
+                                        .font(.system(size: 9.5, weight: .medium))
+                                        .foregroundStyle(.secondary)
+                                }
+                                .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.bordered)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+
+                    // Purpose Section: "这个压缩包将用于什么？"
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("这个压缩包将用于什么？")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(.secondary)
+
                         HStack(spacing: 8) {
-                            Image(systemName: "folder")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(Color(red: 0.05, green: 0.48, blue: 0.98))
+                            ForEach([
+                                ArchiveCreationPurpose.general,
+                                ArchiveCreationPurpose.windows,
+                                ArchiveCreationPurpose.mac,
+                                ArchiveCreationPurpose.linux,
+                                ArchiveCreationPurpose.smallest
+                            ]) { purpose in
+                                PurposeTile(
+                                    purpose: purpose,
+                                    isSelected: model.selectedPurpose == purpose
+                                ) {
+                                    model.applyPurposePreset(purpose)
+                                }
+                            }
+                        }
+                    }
 
-                            Text(model.destinationDirectory.lastPathComponent)
-                                .font(.system(size: 13, weight: .medium))
+                    // Middle 2-Column Card: [压缩设置] | [压缩包概览]
+                    HStack(alignment: .top, spacing: 0) {
+                        // Left Column: 压缩设置
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("压缩设置")
+                                .font(.system(size: 12.5, weight: .semibold))
                                 .foregroundStyle(.primary)
-                                .lineLimit(1)
 
-                            Spacer()
-
-                            Image(systemName: "chevron.down")
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(.secondary)
-                        }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 7)
-                        .background(Color(NSColor.controlBackgroundColor))
-                        .cornerRadius(8)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(Color(NSColor.separatorColor).opacity(0.4), lineWidth: 1)
-                        )
-                    }
-                    .buttonStyle(.plain)
-                }
-                .frame(maxWidth: .infinity)
-            }
-
-            // Purpose Section: "这个压缩包将用于什么？"
-            VStack(alignment: .leading, spacing: 8) {
-                Text("这个压缩包将用于什么？")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(.primary)
-
-                HStack(spacing: 10) {
-                    ForEach([
-                        ArchiveCreationPurpose.general,
-                        ArchiveCreationPurpose.windows,
-                        ArchiveCreationPurpose.mac,
-                        ArchiveCreationPurpose.linux,
-                        ArchiveCreationPurpose.smallest
-                    ]) { purpose in
-                        PurposeTile(
-                            purpose: purpose,
-                            isSelected: model.selectedPurpose == purpose
-                        ) {
-                            model.applyPurposePreset(purpose)
-                        }
-                    }
-                }
-            }
-
-            // Middle 2-Column Card: [压缩设置] | [压缩包概览]
-            HStack(alignment: .top, spacing: 0) {
-                // Left Column: 压缩设置
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("压缩设置")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(.primary)
-
-                    // Format Switcher
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("压缩格式")
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
-
-                        HStack(spacing: 4) {
-                            FormatPill(title: "ZIP", isSelected: model.selectedFormat == .zip) {
-                                model.selectedFormat = .zip
-                                model.syncFilenameExtension()
-                            }
-                            FormatPill(title: "7Z", isSelected: model.selectedFormat == .sevenZip) {
-                                model.selectedFormat = .sevenZip
-                                model.syncFilenameExtension()
-                            }
-                            FormatPill(title: "TAR", isSelected: model.selectedFormat == .tar) {
-                                model.selectedFormat = .tar
-                                model.syncFilenameExtension()
-                            }
-                        }
-                        .padding(3)
-                        .background(Color(NSColor.windowBackgroundColor))
-                        .cornerRadius(8)
-                    }
-
-                    // Strength Slider with 5 Dots
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack {
-                            Text("压缩强度")
-                                .font(.system(size: 12))
-                                .foregroundStyle(.secondary)
-                            Spacer()
-                            Text(model.strengthDisplayName)
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(Color(red: 0.05, green: 0.48, blue: 0.98))
-                        }
-
-                        // Stepped Slider
-                        Slider(
-                            value: Binding(
-                                get: { Double(model.sliderStep) },
-                                set: { model.updateStrengthFromStep(Int($0)) }
-                            ),
-                            in: 0...4,
-                            step: 1
-                        )
-                        .accentColor(Color(red: 0.05, green: 0.48, blue: 0.98))
-
-                        HStack {
-                            Text("更快")
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-
-                            Spacer()
-
-                            VStack(spacing: 1) {
-                                Text(model.strengthDisplayName)
-                                    .font(.system(size: 11, weight: .bold))
-                                    .foregroundStyle(Color(red: 0.05, green: 0.48, blue: 0.98))
-                                Text("兼顾速度和大小")
-                                    .font(.system(size: 9))
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text("压缩格式")
+                                    .font(.system(size: 11.5))
                                     .foregroundStyle(.secondary)
+
+                                HStack(spacing: 3) {
+                                    FormatPill(title: "ZIP", isSelected: model.selectedFormat == .zip) {
+                                        model.selectedFormat = .zip
+                                        model.syncFilenameExtension()
+                                    }
+                                    FormatPill(title: "7Z", isSelected: model.selectedFormat == .sevenZip) {
+                                        model.selectedFormat = .sevenZip
+                                        model.syncFilenameExtension()
+                                    }
+                                    FormatPill(title: "TAR", isSelected: model.selectedFormat == .tar) {
+                                        model.selectedFormat = .tar
+                                        model.syncFilenameExtension()
+                                    }
+                                }
+                                .padding(2)
+                                .background(Color(NSColor.separatorColor).opacity(0.18))
+                                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
                             }
 
-                            Spacer()
+                            VStack(alignment: .leading, spacing: 5) {
+                                HStack {
+                                    Text("压缩强度")
+                                        .font(.system(size: 11.5))
+                                        .foregroundStyle(.secondary)
+                                    Spacer()
+                                    Text(model.strengthDisplayName)
+                                        .font(.system(size: 11.5, weight: .semibold))
+                                        .foregroundStyle(.primary)
+                                }
 
-                            Text("更小")
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                                Slider(
+                                    value: Binding(
+                                        get: { Double(model.sliderStep) },
+                                        set: { model.updateStrengthFromStep(Int($0)) }
+                                    ),
+                                    in: 0...4,
+                                    step: 1
+                                )
 
-                Divider()
-
-                // Right Column: 压缩包概览
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("压缩包概览")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(.primary)
-
-                    VStack(alignment: .leading, spacing: 6) {
-                        OverviewRow(label: "格式", value: model.selectedFormat == .sevenZip ? "7Z" : model.selectedFormat.rawValue.uppercased())
-                        OverviewRow(label: "压缩强度", value: model.strengthDisplayName)
-                        OverviewRow(label: "用途", value: model.selectedPurpose.title)
-                    }
-
-                    VStack(alignment: .leading, spacing: 6) {
-                        ForEach(purposeOverviewChecklist(for: model.selectedPurpose), id: \.self) { item in
-                            HStack(alignment: .top, spacing: 6) {
-                                Image(systemName: "checkmark.circle")
-                                    .font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(Color(red: 0.05, green: 0.48, blue: 0.98))
-
-                                Text(item)
-                                    .font(.system(size: 11))
-                                    .foregroundStyle(.secondary)
+                                HStack {
+                                    Text("更快")
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                    Spacer()
+                                    Text("兼顾速度和大小")
+                                        .font(.system(size: 10))
+                                        .foregroundStyle(.secondary)
+                                    Spacer()
+                                    Text("更小")
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                }
                             }
                         }
-                    }
-                }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .background(Color(NSColor.controlBackgroundColor).opacity(0.6))
-            .cornerRadius(12)
-            .overlay(
-                RoundedRectangle(cornerRadius: 12)
-                    .stroke(Color(NSColor.separatorColor).opacity(0.3), lineWidth: 1)
-            )
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
 
-            // Collapsible Row 1: 使用密码保护
-            VStack(spacing: 8) {
-                HStack {
-                    Image(systemName: "lock")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(Color(red: 0.05, green: 0.48, blue: 0.98))
+                        Divider()
 
-                    Text("使用密码保护")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(.primary)
+                        // Right Column: 压缩包概览
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("压缩包概览")
+                                .font(.system(size: 12.5, weight: .semibold))
+                                .foregroundStyle(.primary)
 
-                    Spacer()
+                            VStack(alignment: .leading, spacing: 5) {
+                                OverviewRow(label: "格式", value: model.selectedFormat == .sevenZip ? "7Z" : model.selectedFormat.rawValue.uppercased())
+                                OverviewRow(label: "压缩强度", value: model.strengthDisplayName)
+                                OverviewRow(label: "用途", value: model.selectedPurpose.title)
+                            }
 
-                    Toggle("", isOn: $model.enableEncryption)
-                        .toggleStyle(.switch)
-                        .controlSize(.mini)
-                }
+                            Divider().opacity(0.5)
 
-                if model.enableEncryption {
-                    HStack(spacing: 10) {
-                        if model.isShowingPasswordPlain {
-                            TextField("输入解压密码", text: $model.password)
-                                .textFieldStyle(.roundedBorder)
-                        } else {
-                            SecureField("输入解压密码", text: $model.password)
-                                .textFieldStyle(.roundedBorder)
+                            VStack(alignment: .leading, spacing: 5) {
+                                ForEach(purposeOverviewChecklist(for: model.selectedPurpose), id: \.self) { item in
+                                    HStack(alignment: .top, spacing: 6) {
+                                        Image(systemName: "checkmark")
+                                            .font(.system(size: 10, weight: .semibold))
+                                            .foregroundStyle(Color.accentColor)
+                                            .padding(.top, 2)
+
+                                        Text(item)
+                                            .font(.system(size: 11))
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
+                            }
                         }
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .background(Color(NSColor.controlBackgroundColor))
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .stroke(Color(NSColor.separatorColor).opacity(0.45), lineWidth: 0.5)
+                    )
 
-                        Button {
-                            model.isShowingPasswordPlain.toggle()
-                        } label: {
-                            Image(systemName: model.isShowingPasswordPlain ? "eye.slash" : "eye")
-                                .foregroundStyle(.secondary)
+                    // Unified Collapsible Security & Split Volumes Card
+                    VStack(spacing: 0) {
+                        VStack(spacing: 8) {
+                            HStack {
+                                Label("使用密码保护", systemImage: "lock")
+                                    .font(.system(size: 12.5, weight: .medium))
+                                    .foregroundStyle(.primary)
+                                Spacer()
+                                Toggle("", isOn: $model.enableEncryption)
+                                    .labelsHidden()
+                                    .toggleStyle(.switch)
+                                    .controlSize(.small)
+                            }
+
+                            if model.enableEncryption {
+                                HStack(spacing: 8) {
+                                    if model.isShowingPasswordPlain {
+                                        TextField("输入解压密码", text: $model.password)
+                                            .textFieldStyle(.roundedBorder)
+                                    } else {
+                                        SecureField("输入解压密码", text: $model.password)
+                                            .textFieldStyle(.roundedBorder)
+                                    }
+
+                                    Button {
+                                        model.isShowingPasswordPlain.toggle()
+                                    } label: {
+                                        Image(systemName: model.isShowingPasswordPlain ? "eye.slash" : "eye")
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    .buttonStyle(.bordered)
+                                    .controlSize(.small)
+
+                                    if model.selectedFormat == .sevenZip {
+                                        Toggle("加密文件名", isOn: $model.encryptHeaders)
+                                            .toggleStyle(.checkbox)
+                                            .font(.caption)
+                                    }
+                                }
+                                .padding(.top, 2)
+                            }
                         }
-                        .buttonStyle(.plain)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
 
-                        if model.selectedFormat == .sevenZip {
-                            Toggle("加密文件名", isOn: $model.encryptHeaders)
-                                .toggleStyle(.checkbox)
-                                .font(.caption)
+                        Divider().opacity(0.55)
+
+                        VStack(spacing: 8) {
+                            Button {
+                                withAnimation(.easeInOut(duration: 0.15)) {
+                                    model.isAdvancedExpanded.toggle()
+                                }
+                            } label: {
+                                HStack {
+                                    Label("高级选项", systemImage: "slider.horizontal.3")
+                                        .font(.system(size: 12.5, weight: .medium))
+                                        .foregroundStyle(.primary)
+                                    Spacer()
+                                    Image(systemName: model.isAdvancedExpanded ? "chevron.up" : "chevron.down")
+                                        .font(.system(size: 10, weight: .semibold))
+                                        .foregroundStyle(.secondary)
+                                }
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+
+                            if model.isAdvancedExpanded {
+                                HStack(spacing: 10) {
+                                    Text("分卷大小")
+                                        .font(.system(size: 12))
+                                        .foregroundStyle(.secondary)
+
+                                    Picker("", selection: $model.selectedVolumeSize) {
+                                        Text(ArchiveCreationVolumeSize.none.displayName).tag(ArchiveCreationVolumeSize.none)
+                                        Text(ArchiveCreationVolumeSize.mb10.displayName).tag(ArchiveCreationVolumeSize.mb10)
+                                        Text(ArchiveCreationVolumeSize.mb100.displayName).tag(ArchiveCreationVolumeSize.mb100)
+                                        Text(ArchiveCreationVolumeSize.cd700.displayName).tag(ArchiveCreationVolumeSize.cd700)
+                                        Text(ArchiveCreationVolumeSize.dvd4700.displayName).tag(ArchiveCreationVolumeSize.dvd4700)
+                                    }
+                                    .labelsHidden()
+                                    .frame(maxWidth: 190)
+
+                                    Spacer()
+                                }
+                                .padding(.top, 2)
+                            }
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                    }
+                    .background(Color(NSColor.controlBackgroundColor))
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .stroke(Color(NSColor.separatorColor).opacity(0.45), lineWidth: 0.5)
+                    )
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 16)
+            }
+
+            Divider()
+
+            // Native macOS Sheet Footer Buttons
+            HStack(spacing: 10) {
+                Spacer()
+
+                Button("取消") {
+                    session.creationSources = nil
+                }
+                .buttonStyle(.bordered)
+                .keyboardShortcut(.cancelAction)
+
+                Button("创建压缩包") {
+                    if model.selectedPurpose == .windows {
+                        model.runCompatibilityCheck()
+                        if !model.compatibilityIssues.isEmpty {
+                            model.isShowingCompatibilitySheet = true
+                            return
                         }
                     }
-                    .padding(.top, 4)
+                    startCreation()
                 }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
+                .disabled(model.archiveStem.trimmingCharacters(in: .whitespaces).isEmpty)
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .background(Color(NSColor.controlBackgroundColor).opacity(0.4))
-            .cornerRadius(10)
-
-            // Collapsible Row 2: 高级选项 (分卷压缩)
-            VStack(spacing: 8) {
-                Button {
-                    withAnimation(.easeInOut(duration: 0.15)) {
-                        model.isAdvancedExpanded.toggle()
-                    }
-                } label: {
-                    HStack {
-                        Image(systemName: "slider.horizontal.3")
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(.secondary)
-
-                        Text("高级选项")
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(.primary)
-
-                        Spacer()
-
-                        Image(systemName: model.isAdvancedExpanded ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .buttonStyle(.plain)
-
-                if model.isAdvancedExpanded {
-                    HStack(spacing: 12) {
-                        Text("分卷大小:")
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
-
-                        Picker("", selection: $model.selectedVolumeSize) {
-                            Text(ArchiveCreationVolumeSize.none.displayName).tag(ArchiveCreationVolumeSize.none)
-                            Text(ArchiveCreationVolumeSize.mb10.displayName).tag(ArchiveCreationVolumeSize.mb10)
-                            Text(ArchiveCreationVolumeSize.mb100.displayName).tag(ArchiveCreationVolumeSize.mb100)
-                            Text(ArchiveCreationVolumeSize.cd700.displayName).tag(ArchiveCreationVolumeSize.cd700)
-                            Text(ArchiveCreationVolumeSize.dvd4700.displayName).tag(ArchiveCreationVolumeSize.dvd4700)
-                        }
-                        .frame(maxWidth: 200)
-
-                        Spacer()
-                    }
-                    .padding(.top, 4)
-                }
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .background(Color(NSColor.controlBackgroundColor).opacity(0.4))
-            .cornerRadius(10)
-        }
-        .padding(.horizontal, 22)
-        .padding(.vertical, 16)
-    }
-
-    Divider()
-
-    // Fixed Footer Action Buttons
-    HStack(spacing: 14) {
-        Spacer()
-
-        // Cancel Button (Red Pill)
-        Button {
-            session.creationSources = nil
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 11, weight: .bold))
-                Text("取消")
-                    .font(.system(size: 13, weight: .medium))
-            }
-            .foregroundStyle(.white)
-            .padding(.horizontal, 18)
-            .padding(.vertical, 8)
-            .background(Color(red: 0.85, green: 0.22, blue: 0.26))
-            .clipShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .keyboardShortcut(.cancelAction)
-
-        // Start Creation Button (Ocean Blue Gradient Pill)
-        Button {
-            if model.selectedPurpose == .windows {
-                model.runCompatibilityCheck()
-                if !model.compatibilityIssues.isEmpty {
-                    model.isShowingCompatibilitySheet = true
-                    return
-                }
-            }
-            startCreation()
-        } label: {
-            HStack(spacing: 6) {
-                // Capsule emblem
-                ZStack {
-                    RoundedRectangle(cornerRadius: 3)
-                        .fill(Color.white.opacity(0.3))
-                        .frame(width: 14, height: 16)
-                    RoundedRectangle(cornerRadius: 2)
-                        .fill(Color.white)
-                        .frame(width: 3, height: 10)
-                }
-
-                Text("创建压缩包")
-                    .font(.system(size: 13, weight: .bold))
-            }
-            .foregroundStyle(.white)
             .padding(.horizontal, 20)
-            .padding(.vertical, 8)
-            .background(
-                LinearGradient(
-                    colors: [Color(red: 0.18, green: 0.48, blue: 0.98), Color(red: 0.05, green: 0.48, blue: 0.98)],
-                    startPoint: .leading,
-                    endPoint: .trailing
-                )
-            )
-            .clipShape(Capsule())
-            .shadow(color: Color(red: 0.05, green: 0.48, blue: 0.98).opacity(0.35), radius: 6, y: 2)
+            .padding(.vertical, 12)
+            .background(Color(NSColor.windowBackgroundColor))
         }
-        .buttonStyle(.plain)
-        .keyboardShortcut(.defaultAction)
-        .disabled(model.archiveStem.trimmingCharacters(in: .whitespaces).isEmpty)
     }
-    .padding(.horizontal, 22)
-    .padding(.vertical, 14)
-    .background(Color(NSColor.windowBackgroundColor))
-    }
-}
 
     private func purposeOverviewChecklist(for purpose: ArchiveCreationPurpose) -> [String] {
         switch purpose {
@@ -843,89 +755,65 @@ public struct ArchiveCreationProgressView: View {
     @ObservedObject var session: ArchiveBrowsingSession
 
     public var body: some View {
-        VStack(spacing: 20) {
-            // Header
+        VStack(spacing: 0) {
+            // Native Header
             HStack(spacing: 10) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 6)
-                        .fill(
-                            LinearGradient(
-                                colors: [Color(red: 0.85, green: 0.25, blue: 0.45), Color(red: 0.05, green: 0.48, blue: 0.98)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .frame(width: 24, height: 28)
+                Image(systemName: model.creationProgress >= 1.0 ? "checkmark.circle.fill" : "archivebox.fill")
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(model.creationProgress >= 1.0 ? Color.green : Color.accentColor)
 
-                    RoundedRectangle(cornerRadius: 3)
-                        .fill(Color.white.opacity(0.85))
-                        .frame(width: 4, height: 18)
-                }
-
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 1.5) {
                     Text(model.creationProgress >= 1.0 ? "压缩完成" : "正在创建压缩包")
-                        .font(.system(size: 16, weight: .bold))
+                        .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(.primary)
 
                     Text(model.archiveStem)
-                        .font(.system(size: 12))
+                        .font(.system(size: 11.5))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
 
                 Spacer()
             }
-            .padding(.horizontal, 28)
-            .padding(.top, 24)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 14)
 
             Divider()
 
             Spacer()
 
-            // Center Progress Section
-            VStack(spacing: 20) {
-                // Large circular progress ring
+            VStack(spacing: 18) {
                 ZStack {
                     Circle()
-                        .stroke(Color(NSColor.separatorColor).opacity(0.25), lineWidth: 8)
-                        .frame(width: 104, height: 104)
+                        .stroke(Color(NSColor.separatorColor).opacity(0.25), lineWidth: 7)
+                        .frame(width: 96, height: 96)
 
                     Circle()
                         .trim(from: 0.0, to: CGFloat(max(0.01, min(1.0, model.creationProgress))))
-                        .stroke(
-                            LinearGradient(
-                                colors: [Color(red: 0.18, green: 0.48, blue: 0.98), Color(red: 0.05, green: 0.48, blue: 0.98)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            style: StrokeStyle(lineWidth: 8, lineCap: .round)
-                        )
+                        .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 7, lineCap: .round))
                         .rotationEffect(.degrees(-90))
-                        .frame(width: 104, height: 104)
+                        .frame(width: 96, height: 96)
                         .animation(.linear(duration: 0.2), value: model.creationProgress)
 
                     VStack(spacing: 2) {
                         Text("\(Int(model.creationProgress * 100))%")
-                            .font(.system(size: 24, weight: .bold, design: .rounded))
+                            .font(.system(size: 22, weight: .bold, design: .rounded))
                             .foregroundStyle(.primary)
 
                         if model.transferSpeedMBs > 0 {
                             Text(String(format: "%.1f MB/s", model.transferSpeedMBs))
-                                .font(.system(size: 10, weight: .medium))
+                                .font(.system(size: 10, weight: .medium, design: .monospaced))
                                 .foregroundStyle(.secondary)
                         }
                     }
                 }
 
-                // Progress Bar
                 ProgressView(value: model.creationProgress, total: 1.0)
                     .progressViewStyle(.linear)
-                    .tint(Color(red: 0.05, green: 0.48, blue: 0.98))
                     .frame(maxWidth: 420)
 
-                // Current file being processed
                 HStack(spacing: 6) {
-                    Image(systemName: "doc.fill")
+                    Image(systemName: "doc")
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
 
@@ -937,31 +825,28 @@ public struct ArchiveCreationProgressView: View {
                 }
                 .frame(maxWidth: 440)
 
-                // Stats Dashboard: Speed, Size, Remaining Time
                 HStack(spacing: 28) {
                     VStack(spacing: 3) {
                         Text("已处理大小")
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                         Text(formatProcessedSize())
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.system(size: 12, weight: .semibold, design: .monospaced))
                             .foregroundStyle(.primary)
                     }
 
-                    Divider()
-                        .frame(height: 24)
+                    Divider().frame(height: 24)
 
                     VStack(spacing: 3) {
                         Text("传输速度")
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                         Text(model.transferSpeedMBs > 0 ? String(format: "%.1f MB/s", model.transferSpeedMBs) : "--")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.system(size: 12, weight: .semibold, design: .monospaced))
                             .foregroundStyle(.primary)
                     }
 
-                    Divider()
-                        .frame(height: 24)
+                    Divider().frame(height: 24)
 
                     VStack(spacing: 3) {
                         Text("预估剩余时间")
@@ -972,12 +857,15 @@ public struct ArchiveCreationProgressView: View {
                             .foregroundStyle(.primary)
                     }
                 }
-                .padding(.horizontal, 24)
-                .padding(.vertical, 12)
-                .background(Color(NSColor.controlBackgroundColor).opacity(0.6))
-                .cornerRadius(10)
+                .padding(.horizontal, 22)
+                .padding(.vertical, 11)
+                .background(Color(NSColor.controlBackgroundColor))
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .stroke(Color(NSColor.separatorColor).opacity(0.4), lineWidth: 0.5)
+                )
 
-                // Error message if any
                 if let errorMsg = model.creationError {
                     HStack(spacing: 8) {
                         Image(systemName: "exclamationmark.triangle.fill")
@@ -988,7 +876,7 @@ public struct ArchiveCreationProgressView: View {
                     }
                     .padding(10)
                     .background(Color.red.opacity(0.1))
-                    .cornerRadius(8)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 }
             }
 
@@ -996,7 +884,6 @@ public struct ArchiveCreationProgressView: View {
 
             Divider()
 
-            // Footer Cancel / Dismiss Button
             HStack {
                 Spacer()
 
@@ -1007,30 +894,18 @@ public struct ArchiveCreationProgressView: View {
                     }
                     .buttonStyle(.borderedProminent)
                 } else if model.creationProgress < 1.0 {
-                    Button {
+                    Button("取消创建", role: .destructive) {
                         model.cancelCreation()
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: "xmark")
-                                .font(.system(size: 11, weight: .bold))
-                            Text("取消创建")
-                                .font(.system(size: 13, weight: .medium))
-                        }
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 8)
-                        .background(Color(red: 0.85, green: 0.22, blue: 0.26))
-                        .clipShape(Capsule())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bordered)
                 } else {
                     Text("即将完成...")
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                 }
             }
-            .padding(.horizontal, 28)
-            .padding(.vertical, 14)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
             .background(Color(NSColor.windowBackgroundColor))
         }
     }
@@ -1064,41 +939,43 @@ private struct PurposeTile: View {
     let purpose: ArchiveCreationPurpose
     let isSelected: Bool
     let onSelect: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         Button {
             onSelect()
         } label: {
-            VStack(spacing: 8) {
+            VStack(spacing: 6) {
                 Image(systemName: tileIconName(for: purpose))
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(isSelected ? .white : .primary)
-                    .frame(height: 24)
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(isSelected ? Color.accentColor : .secondary)
+                    .frame(height: 22)
 
-                VStack(spacing: 2) {
+                VStack(spacing: 1.5) {
                     Text(purpose.title)
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(isSelected ? .white : .primary)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(.primary)
                         .lineLimit(1)
 
                     Text(purpose.subtitle)
                         .font(.system(size: 10))
-                        .foregroundStyle(isSelected ? .white.opacity(0.85) : .secondary)
+                        .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
             }
             .padding(.horizontal, 6)
-            .padding(.vertical, 12)
-            .frame(maxWidth: .infinity, minHeight: 88)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 74)
             .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(isSelected ? Color(red: 0.05, green: 0.48, blue: 0.98) : Color(NSColor.controlBackgroundColor))
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(isSelected
+                          ? Color.accentColor.opacity(colorScheme == .dark ? 0.18 : 0.12)
+                          : Color(NSColor.controlBackgroundColor))
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 10)
-                    .stroke(isSelected ? Color.clear : Color(NSColor.separatorColor).opacity(0.35), lineWidth: 1)
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .stroke(isSelected ? Color.accentColor : Color(NSColor.separatorColor).opacity(0.45), lineWidth: isSelected ? 1.5 : 0.5)
             )
-            .shadow(color: isSelected ? Color(red: 0.05, green: 0.48, blue: 0.98).opacity(0.35) : Color.clear, radius: 5, y: 2)
         }
         .buttonStyle(.plain)
     }
@@ -1121,20 +998,23 @@ private struct FormatPill: View {
     let title: String
     let isSelected: Bool
     let onSelect: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         Button {
             onSelect()
         } label: {
             Text(title)
-                .font(.system(size: 12, weight: isSelected ? .bold : .medium))
-                .foregroundStyle(isSelected ? Color(red: 0.05, green: 0.48, blue: 0.98) : .secondary)
+                .font(.system(size: 11.5, weight: isSelected ? .semibold : .medium))
+                .foregroundStyle(isSelected ? .primary : .secondary)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 6)
+                .padding(.vertical, 4.5)
                 .background(
-                    RoundedRectangle(cornerRadius: 6)
-                        .fill(isSelected ? Color(NSColor.controlBackgroundColor) : Color.clear)
-                        .shadow(color: isSelected ? .black.opacity(0.08) : .clear, radius: 2, y: 1)
+                    RoundedRectangle(cornerRadius: 5.5, style: .continuous)
+                        .fill(isSelected
+                              ? (colorScheme == .dark ? Color(white: 0.30) : Color.white)
+                              : Color.clear)
+                        .shadow(color: isSelected ? .black.opacity(colorScheme == .dark ? 0.25 : 0.08) : .clear, radius: 1.5, y: 0.5)
                 )
         }
         .buttonStyle(.plain)
