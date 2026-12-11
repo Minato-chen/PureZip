@@ -111,8 +111,7 @@ public final class PureZipApplicationDelegate: NSObject, NSApplicationDelegate {
             if FileManager.default.fileExists(atPath: url.path) {
                 Task {
                     if PureZipPreferences.shared.quickExtractOnDoubleClick {
-                        await session.openArchive(at: url)
-                        await session.extractArchive(entries: [], to: url.deletingLastPathComponent())
+                        await session.quickExtractOnDoubleClick(at: url)
                     } else {
                         await session.openArchive(at: url)
                     }
@@ -230,8 +229,7 @@ public final class PureZipApplicationDelegate: NSObject, NSApplicationDelegate {
             }
             Task {
                 if url.isFileURL && PureZipPreferences.shared.quickExtractOnDoubleClick {
-                    await session.openArchive(at: url)
-                    await session.extractArchive(entries: [], to: url.deletingLastPathComponent())
+                    await session.quickExtractOnDoubleClick(at: url)
                 } else {
                     await session.handleIncomingURL(url)
                 }

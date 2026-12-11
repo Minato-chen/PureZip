@@ -12,12 +12,15 @@ public final class QuickActionProgressHUD: ObservableObject {
     @Published public var isIndeterminate: Bool = true
     @Published public var isCompleted: Bool = false
     @Published public var isFailed: Bool = false
+    @Published public var canCancel: Bool = false
     @Published public var systemSymbol: String = "archivebox"
 
     private var panel: NSPanel?
     private var dismissTask: Task<Void, Never>?
     private var showDelayedTask: Task<Void, Never>?
     private var onCancel: (() -> Void)?
+    private var operationStartTime: Date?
+    private var isCancelled: Bool = false
 
     private init() {}
 
@@ -53,13 +56,16 @@ public final class QuickActionProgressHUD: ObservableObject {
         showDelayedTask?.cancel()
 
         self.title = title
-        self.subtitle = "正在处理中..."
+        self.subtitle = "正在准备..."
         self.progress = 0.0
         self.isIndeterminate = true
         self.isCompleted = false
         self.isFailed = false
+        self.canCancel = (cancelAction != nil)
         self.systemSymbol = symbol
         self.onCancel = cancelAction
+        self.operationStartTime = Date()
+        self.isCancelled = false
 
         let presentPanel = { @MainActor in
             let p = self.ensurePanel()
@@ -89,16 +95,33 @@ public final class QuickActionProgressHUD: ObservableObject {
     }
 
     public func update(progress: Double, subtitle: String? = nil) {
+        guard !isCancelled else { return }
         self.progress = min(max(progress, 0.0), 1.0)
         self.isIndeterminate = false
         if let sub = subtitle {
             self.subtitle = sub
         } else {
-            self.subtitle = String(format: "已完成 %d%%", Int(self.progress * 100))
+            let pct = Int(self.progress * 100)
+            if let start = operationStartTime {
+                let elapsed = Date().timeIntervalSince(start)
+                if elapsed >= 1.5 && self.progress > 0.05 && self.progress < 0.99 {
+                    let remaining = max(1, Int((elapsed * (1.0 - self.progress) / self.progress).rounded()))
+                    if remaining >= 60 {
+                        let mins = remaining / 60
+                        let secs = remaining % 60
+                        self.subtitle = "已完成 \(pct)% · 约剩 \(mins) 分 \(secs) 秒"
+                    } else {
+                        self.subtitle = "已完成 \(pct)% · 约剩 \(remaining) 秒"
+                    }
+                    return
+                }
+            }
+            self.subtitle = "已完成 \(pct)%"
         }
     }
 
     public func finish(message: String = "完成", isSuccess: Bool = true, displayDuration: TimeInterval = 1.8) {
+        guard !isCancelled else { return }
         showDelayedTask?.cancel()
         showDelayedTask = nil
 
@@ -116,8 +139,10 @@ public final class QuickActionProgressHUD: ObservableObject {
 
         self.isCompleted = true
         self.isFailed = !isSuccess
+        self.canCancel = false
         self.subtitle = message
         self.progress = 1.0
+        self.operationStartTime = nil
 
         dismissTask = Task { @MainActor in
             let durationNanos = UInt64(displayDuration * 1_000_000_000)
@@ -132,9 +157,16 @@ public final class QuickActionProgressHUD: ObservableObject {
     }
 
     public func cancel() {
+        isCancelled = true
         showDelayedTask?.cancel()
         showDelayedTask = nil
-        onCancel?()
+        dismissTask?.cancel()
+        dismissTask = nil
+        operationStartTime = nil
+        canCancel = false
+        let action = onCancel
+        onCancel = nil
+        action?()
         panel?.orderOut(nil)
     }
 }
@@ -163,7 +195,8 @@ public struct QuickActionProgressHUDView: View {
 
                 if hud.isIndeterminate && !hud.isCompleted {
                     ProgressView()
-                        .controlSize(.small)
+                        .progressViewStyle(.linear)
+                        .tint(Color.accentColor)
                 } else {
                     ProgressView(value: hud.progress, total: 1.0)
                         .progressViewStyle(.linear)
@@ -178,13 +211,14 @@ public struct QuickActionProgressHUDView: View {
 
             Spacer(minLength: 4)
 
-            if !hud.isCompleted {
+            if !hud.isCompleted && hud.canCancel {
                 Button(action: { hud.cancel() }) {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(size: 15))
                         .foregroundColor(.secondary.opacity(0.7))
                 }
                 .buttonStyle(.plain)
+                .help("取消")
             }
         }
         .padding(.horizontal, 14)

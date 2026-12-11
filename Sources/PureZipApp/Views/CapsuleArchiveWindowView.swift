@@ -201,10 +201,32 @@ public struct CapsuleArchiveWindowView: View {
 
                     Spacer(minLength: 6)
 
-                    // Window-level controls: Pin & Expand/Switch mode
+                    // Window-level controls: Hover Preview toggle, Pin, Switch mode & Settings
                     HStack(spacing: 3) {
                         let useColor = prefs.useColorWindowButtons
                         let isDMG = (session.currentDescriptor?.format == .dmg)
+
+                        if !isDMG || session.dmgViewMode == .list {
+                            Button {
+                                prefs.hoverPreviewEnabled.toggle()
+                                if !prefs.hoverPreviewEnabled {
+                                    HoverPreviewCoordinator.shared.hideAll()
+                                }
+                            } label: {
+                                Image(systemName: prefs.hoverPreviewEnabled ? "eye" : "eye.slash")
+                                    .font(.system(size: 11.5, weight: .medium))
+                                    .foregroundStyle(prefs.hoverPreviewEnabled ? Color.accentColor : .secondary)
+                                    .frame(width: 24, height: 24)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 5.5, style: .continuous)
+                                            .fill(prefs.hoverPreviewEnabled ? Color.accentColor.opacity(0.14) : Color.clear)
+                                    )
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .focusEffectDisabled()
+                            .help(prefs.hoverPreviewEnabled ? L10n.t("悬停预览：已开启（点击关闭）") : L10n.t("悬停预览：已关闭（点击开启）"))
+                        }
 
                         Button {
                             session.isPinnedOnTop.toggle()
@@ -628,9 +650,17 @@ public struct CapsuleArchiveWindowView: View {
                                         .background(Color.white.opacity(0.22))
                                         .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
                                 }
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 10)
+                                .frame(height: 26)
+                                .background(Color.accentColor)
+                                .clipShape(RoundedRectangle(cornerRadius: 6.5, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 6.5, style: .continuous)
+                                        .stroke(Color.black.opacity(0.10), lineWidth: 0.5)
+                                )
                             }
-                            .buttonStyle(.borderedProminent)
-                            .controlSize(.small)
+                            .buttonStyle(.plain)
                             .keyboardShortcut(.return, modifiers: [])
                         }
                     } else {
@@ -651,14 +681,14 @@ public struct CapsuleArchiveWindowView: View {
                                         .lineLimit(1)
                                 }
                                 .foregroundStyle(.primary)
-                                .padding(.horizontal, 9)
-                                .frame(height: 24)
+                                .padding(.horizontal, 10)
+                                .frame(height: 26)
                                 .background(
-                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    RoundedRectangle(cornerRadius: 6.5, style: .continuous)
                                         .fill(Color.accentColor.opacity(0.14))
                                 )
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    RoundedRectangle(cornerRadius: 6.5, style: .continuous)
                                         .stroke(Color.accentColor.opacity(0.45), lineWidth: 0.5)
                                 )
                             }
@@ -696,14 +726,14 @@ public struct CapsuleArchiveWindowView: View {
                                         .foregroundStyle(Color.accentColor)
                                 }
                                 .foregroundStyle(.primary)
-                                .padding(.horizontal, 9)
-                                .frame(height: 24)
+                                .padding(.horizontal, 10)
+                                .frame(height: 26)
                                 .background(
-                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    RoundedRectangle(cornerRadius: 6.5, style: .continuous)
                                         .fill(Color.accentColor.opacity(0.14))
                                 )
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    RoundedRectangle(cornerRadius: 6.5, style: .continuous)
                                         .stroke(Color.accentColor.opacity(0.45), lineWidth: 0.5)
                                 )
                             }
@@ -724,14 +754,25 @@ public struct CapsuleArchiveWindowView: View {
                         } label: {
                             HStack(spacing: 4) {
                                 Image(systemName: "eye")
-                                    .font(.system(size: 11))
+                                    .font(.system(size: 11, weight: .medium))
                                 Text("预览")
                                     .font(.system(size: 11.5, weight: .medium))
                                     .fixedSize(horizontal: true, vertical: false)
                             }
+                            .foregroundStyle(.primary)
+                            .padding(.horizontal, 10)
+                            .frame(height: 26)
+                            .background(
+                                RoundedRectangle(cornerRadius: 6.5, style: .continuous)
+                                    .fill(Color(NSColor.controlBackgroundColor))
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 6.5, style: .continuous)
+                                    .stroke(Color(NSColor.separatorColor).opacity(0.75), lineWidth: 0.75)
+                            )
+                            .contentShape(Rectangle())
                         }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
+                        .buttonStyle(.plain)
                         .help("快速预览 (空格)")
                         .keyboardShortcut(.space, modifiers: [])
 

@@ -83,9 +83,9 @@ cat > "$FINDER_APPEX/Contents/Info.plist" <<'EOF'
     <key>CFBundlePackageType</key>
     <string>XPC!</string>
     <key>CFBundleShortVersionString</key>
-    <string>2.0.1</string>
+    <string>2.0.2</string>
     <key>CFBundleVersion</key>
-    <string>271</string>
+    <string>272</string>
     <key>NSExtension</key>
     <dict>
         <key>NSExtensionPointIdentifier</key>
@@ -116,9 +116,9 @@ cat > "$QL_APPEX/Contents/Info.plist" <<'EOF'
     <key>CFBundlePackageType</key>
     <string>XPC!</string>
     <key>CFBundleShortVersionString</key>
-    <string>2.0.1</string>
+    <string>2.0.2</string>
     <key>CFBundleVersion</key>
-    <string>271</string>
+    <string>272</string>
     <key>NSExtension</key>
     <dict>
         <key>NSExtensionAttributes</key>

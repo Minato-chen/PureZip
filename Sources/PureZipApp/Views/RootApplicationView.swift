@@ -422,7 +422,7 @@ public struct ExtractAllSplitButton: View {
                 .foregroundStyle(.white)
                 .padding(.leading, 10)
                 .padding(.trailing, 7)
-                .frame(height: 24)
+                .frame(height: 26)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -430,7 +430,7 @@ public struct ExtractAllSplitButton: View {
 
             Rectangle()
                 .fill(Color.white.opacity(0.25))
-                .frame(width: 1, height: 14)
+                .frame(width: 1, height: 15)
 
             ZStack {
                 Menu {
@@ -483,24 +483,25 @@ public struct ExtractAllSplitButton: View {
                     }
                 } label: {
                     Color.clear
-                        .frame(width: 24, height: 24)
+                        .frame(width: 24, height: 26)
                 }
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)
-                .frame(width: 24, height: 24)
+                .frame(width: 24, height: 26)
 
                 Image(systemName: "chevron.down")
                     .font(.system(size: 8.5, weight: .bold))
                     .foregroundStyle(.white)
                     .allowsHitTesting(false)
             }
-            .frame(width: 24, height: 24)
+            .frame(width: 24, height: 26)
             .help("选择解压方式")
         }
+        .frame(height: 26)
         .background(Color.accentColor)
-        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 6.5, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
+            RoundedRectangle(cornerRadius: 6.5, style: .continuous)
                 .stroke(Color.black.opacity(0.10), lineWidth: 0.5)
         )
         .fixedSize(horizontal: true, vertical: false)

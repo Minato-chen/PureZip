@@ -1901,9 +1901,13 @@ public final class ArchiveBrowsingSession: ObservableObject {
             }
         }
 
+        try Task.checkCancellation()
+
         if expandNestedArchives {
             _ = await recursivelyExpandNestedArchives(in: stageLease.url, maxDepth: 3)
         }
+
+        try Task.checkCancellation()
 
         let excludeAux = PureZipPreferences.shared.autoExcludeSystemAuxiliary
         let manifest = try ExtractionFinalizationManifest.prepare(
@@ -1923,6 +1927,112 @@ public final class ArchiveBrowsingSession: ObservableObject {
         return published
     }
 
+    /// Background double-click quick extraction with smart anti-nesting (single file/folder released directly,
+    /// multiple top-level items wrapped in a named folder), adaptive progress HUD, cancellation, and password prompt.
+    public func quickExtractOnDoubleClick(at rawURL: URL, password: String? = nil) async {
+        let primary = ArchiveVolumeFamily.primaryURL(for: rawURL)
+        let format = ArchiveFormatDescriptor.detect(at: primary).format
+
+        // Disk images (.dmg) and unknown formats open in the workspace/canvas instead of extracting loose contents.
+        if format == .dmg || format == .unknown {
+            MainWindowController.shared.show(session: self)
+            await openArchive(at: primary)
+            return
+        }
+
+        let destinationDir = primary.deletingLastPathComponent()
+        let stem = ArchiveVolumeFamily.extractionFolderStem(for: primary)
+        let fileSize = (try? FileManager.default.attributesOfItem(atPath: primary.path)[.size] as? Int64) ?? 0
+        let hudDelay: TimeInterval = fileSize >= 5 * 1024 * 1024 ? 0.0 : 0.30
+
+        var extractionTask: Task<[URL], Error>?
+        let task = Task<[URL], Error> {
+            try await self.extractArchiveDirectly(
+                archiveURL: primary,
+                to: destinationDir,
+                password: password,
+                smartEnclosingFolderName: stem
+            ) { frac in
+                QuickActionProgressHUD.shared.update(progress: frac)
+            }
+        }
+        extractionTask = task
+
+        QuickActionProgressHUD.shared.show(
+            title: "正在解压 \(primary.lastPathComponent)",
+            symbol: "arrow.down.doc",
+            delay: hudDelay,
+            cancelAction: {
+                extractionTask?.cancel()
+            }
+        )
+
+        do {
+            let published = try await task.value
+            if PureZipPreferences.shared.extractionPostAction == "移入废纸篓" {
+                let members = ArchiveVolumeFamily.memberURLs(for: rawURL)
+                NSWorkspace.shared.recycle(members.isEmpty ? [primary] : members) { _, _ in }
+            }
+            let message: String
+            if published.count == 1 {
+                message = "已解压「\(published[0].lastPathComponent)」"
+            } else if published.isEmpty {
+                message = "已跳过同名项目"
+            } else {
+                message = "已解压至「\(stem)/」"
+            }
+            statusMessage = message
+            QuickActionProgressHUD.shared.finish(message: message, isSuccess: true, displayDuration: 1.5)
+        } catch is CancellationError {
+            statusMessage = "已取消解压"
+        } catch {
+            let errText = error.localizedDescription.lowercased()
+            let isPasswordError: Bool
+            if case ArchiveEngineError.wrongPassword = error {
+                isPasswordError = true
+            } else {
+                isPasswordError = errText.contains("password") || errText.contains("wrong password")
+            }
+
+            if isPasswordError {
+                QuickActionProgressHUD.shared.cancel()
+                if let entered = promptQuickExtractPassword(
+                    archiveName: primary.lastPathComponent,
+                    isRetry: password != nil
+                ) {
+                    await quickExtractOnDoubleClick(at: rawURL, password: entered)
+                }
+                return
+            }
+
+            let failMsg = "解压失败：\(error.localizedDescription)"
+            statusMessage = failMsg
+            QuickActionProgressHUD.shared.finish(message: failMsg, isSuccess: false, displayDuration: 3.2)
+        }
+    }
+
+    private func promptQuickExtractPassword(archiveName: String, isRetry: Bool) -> String? {
+        NSRunningApplication.current.activate(options: [.activateAllWindows])
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = isRetry ? "密码错误" : "需要解压密码"
+        alert.informativeText = isRetry
+            ? "请输入「\(archiveName)」的正确解压密码："
+            : "「\(archiveName)」已加密，请输入解压密码："
+        alert.alertStyle = .informational
+        alert.addButton(withTitle: "解压")
+        alert.addButton(withTitle: "取消")
+
+        let input = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+        input.placeholderString = "输入密码"
+        alert.accessoryView = input
+        alert.window.initialFirstResponder = input
+
+        guard alert.runModal() == .alertFirstButtonReturn else { return nil }
+        let value = input.stringValue
+        return value.isEmpty ? nil : value
+    }
+
     /// Publishes an extracted staging manifest applying `PureZipPreferences.shared.extractionConflictPolicy`
     /// (`rename` / `replace` / `skip` / `ask` with native macOS alert and "全部应用"), plus optional anti-nesting wrapping.
     public static func publishWithConfiguredConflictPolicy(
@@ -1931,14 +2041,12 @@ public final class ArchiveBrowsingSession: ObservableObject {
         collisionIndex: inout DestinationCollisionIndex,
         smartEnclosingFolderName: String? = nil
     ) throws -> [URL] {
-        // Smart anti-nesting: if caller requested wrapping into a named folder AND the archive has
-        // multiple top-level items (or a single loose file), wrap them inside a staging subfolder so
-        // the conflict policy applies uniformly to that folder. If there is already a single top-level
-        // directory, publish it directly without creating a double-nested folder!
+        // Smart anti-nesting: if the archive has a single top-level item (either 1 file or 1 folder),
+        // release it directly into destinationDir; otherwise wrap multiple top-level items into folderName/.
         var effectiveManifest = manifest
         if let folderName = smartEnclosingFolderName, !folderName.isEmpty {
-            let isSingleTopLevelDirectory = manifest.topLevelNodes.count == 1 && manifest.topLevelNodes[0].kind == .directory
-            if !isSingleTopLevelDirectory && !manifest.topLevelNodes.isEmpty {
+            let isSingleTopLevelItem = manifest.topLevelNodes.count == 1
+            if !isSingleTopLevelItem && !manifest.topLevelNodes.isEmpty {
                 let fm = FileManager.default
                 let wrapperDir = manifest.stagingDirectory.appendingPathComponent(folderName, isDirectory: true)
                 try fm.createDirectory(at: wrapperDir, withIntermediateDirectories: true)

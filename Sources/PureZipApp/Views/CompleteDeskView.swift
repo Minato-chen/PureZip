@@ -11,6 +11,7 @@ import PureZipFinderSupport
 
 public struct CompleteDeskView: View {
     @ObservedObject var session: ArchiveBrowsingSession
+    @ObservedObject private var prefs = PureZipPreferences.shared
     @Environment(\.colorScheme) private var colorScheme
     @State private var isSearching: Bool = false
 
@@ -146,7 +147,27 @@ public struct CompleteDeskView: View {
                     .frame(height: 16)
                     .padding(.horizontal, 2)
 
-                // Plan 1: Window Controls (Pin + Collapse to Capsule)
+                // Window Controls (Hover Preview + Pin + Collapse + Settings)
+                Button {
+                    prefs.hoverPreviewEnabled.toggle()
+                    if !prefs.hoverPreviewEnabled {
+                        HoverPreviewCoordinator.shared.hideAll()
+                    }
+                } label: {
+                    Image(systemName: prefs.hoverPreviewEnabled ? "eye" : "eye.slash")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(prefs.hoverPreviewEnabled ? Color.accentColor : .secondary)
+                        .frame(width: 26, height: 26)
+                        .background(
+                            RoundedRectangle(cornerRadius: 5.5, style: .continuous)
+                                .fill(prefs.hoverPreviewEnabled ? Color.accentColor.opacity(0.14) : Color.clear)
+                        )
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .focusEffectDisabled()
+                .help(prefs.hoverPreviewEnabled ? L10n.t("悬停预览：已开启（点击关闭）") : L10n.t("悬停预览：已关闭（点击开启）"))
+
                 Button {
                     session.isPinnedOnTop.toggle()
                 } label: {
@@ -615,13 +636,13 @@ public struct CompleteDeskView: View {
                                 }
                                 .foregroundStyle(.primary)
                                 .padding(.horizontal, 10)
-                                .frame(height: 24)
+                                .frame(height: 26)
                                 .background(
-                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    RoundedRectangle(cornerRadius: 6.5, style: .continuous)
                                         .fill(Color.accentColor.opacity(0.14))
                                 )
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    RoundedRectangle(cornerRadius: 6.5, style: .continuous)
                                         .stroke(Color.accentColor.opacity(0.45), lineWidth: 0.5)
                                 )
                             }
@@ -655,9 +676,17 @@ public struct CompleteDeskView: View {
                                             .background(Color.white.opacity(0.22))
                                             .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
                                     }
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 10)
+                                    .frame(height: 26)
+                                    .background(Color.accentColor)
+                                    .clipShape(RoundedRectangle(cornerRadius: 6.5, style: .continuous))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 6.5, style: .continuous)
+                                            .stroke(Color.black.opacity(0.10), lineWidth: 0.5)
+                                    )
                                 }
-                                .buttonStyle(.borderedProminent)
-                                .controlSize(.small)
+                                .buttonStyle(.plain)
                                 .keyboardShortcut(.return, modifiers: [])
                             }
                         } else {
@@ -666,7 +695,7 @@ public struct CompleteDeskView: View {
                             } label: {
                                 HStack(spacing: 4) {
                                     Image(systemName: "eye")
-                                        .font(.system(size: 11))
+                                        .font(.system(size: 11, weight: .medium))
                                     Text("预览")
                                         .font(.system(size: 11.5, weight: .medium))
                                         .fixedSize(horizontal: true, vertical: false)
@@ -678,9 +707,20 @@ public struct CompleteDeskView: View {
                                         .background(Color(NSColor.separatorColor).opacity(0.22))
                                         .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
                                 }
+                                .foregroundStyle(.primary)
+                                .padding(.horizontal, 10)
+                                .frame(height: 26)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 6.5, style: .continuous)
+                                        .fill(Color(NSColor.controlBackgroundColor))
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 6.5, style: .continuous)
+                                        .stroke(Color(NSColor.separatorColor).opacity(0.75), lineWidth: 0.75)
+                                )
+                                .contentShape(Rectangle())
                             }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
+                            .buttonStyle(.plain)
                             .help("快速预览 (空格)")
                             .keyboardShortcut(.space, modifiers: [])
 

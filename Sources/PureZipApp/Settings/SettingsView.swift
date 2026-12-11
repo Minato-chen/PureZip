@@ -343,7 +343,7 @@ public struct SettingsView: View {
 
                     NativeSettingsRow(
                         title: L10n.t("双击压缩包直接解压"),
-                        subtitle: L10n.t("跳过预览窗口，双击即刻解压到当前目录")
+                        subtitle: L10n.t("单文件/单文件夹直接释放，多文件解压到同名文件夹；右键可选浏览归档")
                     ) {
                         Toggle("", isOn: $model.quickExtractOnDoubleClick)
                             .labelsHidden()
